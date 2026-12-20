@@ -5,56 +5,92 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ApostaIA · Análise Estatística</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0a0f1a">
+  <meta name="theme-color" content="#0f1420">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ApostaIA">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-    body { background: #0a0f1a; color: #e9f1fc; min-height: 100vh; padding-bottom: 60px; }
-    :root { --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25); --text-secondary: #9ab0d0; --border-dim: #23304a; --danger: #ff5e5e; --warning: #ffb74d; }
+    body { background: #0f1420; color: #e6edf7; min-height: 100vh; padding-bottom: 60px; }
+    :root {
+      --bg-main: #0f1420;
+      --bg-elev: #161d2b;
+      --bg-card: #1a2232;
+      --bg-cell: #212b3d;
+      --accent: #1a88ff;
+      --accent-soft: rgba(26, 136, 255, 0.16);
+      --accent-glow: rgba(26, 136, 255, 0.3);
+      --text-primary: #e9f1fc;
+      --text-secondary: #8b9bb4;
+      --border-dim: #2a3549;
+      --danger: #ff5e5e;
+      --warning: #ffb74d;
+      --success: #2ecc71;
+    }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #2e3d5a; border-radius: 20px; }
     .app-container { max-width: 480px; margin: 0 auto; width: 100%; padding: 0 12px; }
     .app-header { display: flex; justify-content: center; align-items: center; padding: 18px 0 8px; }
-    .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
     .logo span { color: var(--accent); text-shadow: 0 0 12px var(--accent-glow); }
     .subtitle { font-size: 0.72rem; color: var(--text-secondary); display: block; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; text-align: center; }
-    .source-badge { display: inline-flex; align-items: center; gap: 6px; background: #16202f; border: 1px solid #2b3c5a; padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; color: #9ab0d0; margin-bottom: 8px; }
+    .source-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-elev); border: 1px solid var(--border-dim); padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; color: var(--text-secondary); margin-bottom: 8px; }
     .source-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 
-    .date-picker { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; background: #0e1624; border: 1px solid #2b3c5a; border-radius: 40px; padding: 6px 8px; }
-    .date-nav { background: #1b2539; border: 1px solid #2c3b58; color: #cbd5e6; width: 34px; height: 34px; border-radius: 50%; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    /* Seletor cascata (estilo Stake) */
+    .selector-bar { display: flex; gap: 6px; margin: 6px 0 10px; }
+    .selector-btn {
+      flex: 1; background: var(--bg-elev); border: 1px solid var(--border-dim);
+      color: var(--text-primary); padding: 10px 12px; border-radius: 14px;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .selector-btn .arrow { color: var(--text-secondary); font-size: 0.7rem; flex-shrink: 0; }
+    .selector-btn.active { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+    .selector-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .dropdown {
+      background: #0d1320; border: 1px solid var(--border-dim); border-radius: 16px;
+      padding: 6px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px;
+      max-height: 320px; overflow-y: auto;
+    }
+    .dropdown-item {
+      padding: 12px 14px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;
+      color: #c9d6e8; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .dropdown-item:hover, .dropdown-item.active { background: var(--bg-cell); color: #fff; }
+    .dropdown-item.active { border-left: 3px solid var(--accent); }
+    .dropdown-empty { padding: 14px; text-align: center; color: var(--text-secondary); font-size: 0.82rem; }
+
+    .date-picker { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; background: var(--bg-elev); border: 1px solid var(--border-dim); border-radius: 40px; padding: 6px 8px; }
+    .date-nav { background: var(--bg-cell); border: 1px solid var(--border-dim); color: #b8c7de; width: 34px; height: 34px; border-radius: 50%; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .date-nav:hover { border-color: var(--accent); color: var(--accent); }
-    .date-input { flex: 1; background: #1b2539; border: 1px solid #2c3b58; border-radius: 30px; color: #e9f1fc; padding: 8px 12px; font-size: 0.88rem; font-weight: 600; text-align: center; color-scheme: dark; min-width: 0; }
+    .date-input { flex: 1; background: var(--bg-cell); border: 1px solid var(--border-dim); border-radius: 30px; color: var(--text-primary); padding: 8px 12px; font-size: 0.88rem; font-weight: 600; text-align: center; color-scheme: dark; min-width: 0; }
     .date-today { background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 8px 12px; border-radius: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-    .date-today:hover { background: var(--accent); color: #0a0f1a; }
+    .date-today:hover { background: var(--accent); color: #06101f; }
 
-    /* Filtros e ordenação */
     .filter-bar { display: flex; gap: 6px; margin: 4px 0 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
-    .filter-chip { background: #1b2539; border: 1px solid #2c3b58; color: #cbd5e6; padding: 6px 12px; border-radius: 30px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
-    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #0a0f1a; }
-    .filter-chip.warn.active { background: var(--warning); border-color: var(--warning); }
+    .filter-chip { background: var(--bg-elev); border: 1px solid var(--border-dim); color: #b8c7de; padding: 6px 12px; border-radius: 30px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
+    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #06101f; }
+    .filter-chip.warn.active { background: var(--warning); border-color: var(--warning); color: #1a1408; }
 
-    .chips-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px 0; white-space: nowrap; -webkit-overflow-scrolling: touch; }
-    .chip { background: #1b2539; border: 1px solid #2c3b58; padding: 8px 16px; border-radius: 40px; font-size: 0.85rem; font-weight: 500; color: #cbd5e6; display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0; }
-    .chip.active { background: var(--accent); border-color: var(--accent); color: #0a0f1a; font-weight: 700; box-shadow: 0 0 15px var(--accent-glow); }
     .matches-list { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
-    .match-card { background: var(--bg-card); border-radius: 20px; padding: 14px 16px; border: 1px solid var(--border-dim); box-shadow: 0 6px 12px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px; position: relative; }
+    .match-card { background: var(--bg-card); border-radius: 20px; padding: 14px 16px; border: 1px solid var(--border-dim); box-shadow: 0 6px 12px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px; position: relative; }
     .match-card.warn { border-color: #5c4a1e; }
     .match-teams { display: flex; justify-content: space-between; align-items: center; }
     .team-info { display: flex; align-items: center; gap: 10px; flex: 1; }
     .team-info.away { justify-content: flex-end; }
-    .team-name { font-weight: 600; font-size: 1rem; }
-    .team-badge { width: 30px; height: 30px; background: #1e2a3f; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; border: 1px solid #33445f; }
-    .match-time { font-size: 0.8rem; color: var(--text-secondary); background: #0f1727; padding: 4px 12px; border-radius: 40px; font-weight: 500; }
-    .form-row { display: flex; justify-content: space-between; font-size: 0.72rem; color: #9ab0d0; }
-    .h2h-badge { font-size: 0.7rem; color: #b0c4de; background: #132033; border-radius: 12px; padding: 4px 10px; text-align: center; border: 1px solid #23304a; }
+    .team-name { font-weight: 600; font-size: 1rem; color: #fff; }
+    .team-badge { width: 30px; height: 30px; background: var(--bg-cell); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; border: 1px solid var(--border-dim); }
+    .match-time { font-size: 0.8rem; color: #b8c7de; background: #101725; padding: 4px 12px; border-radius: 40px; font-weight: 500; border: 1px solid var(--border-dim); }
+    .form-row { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-secondary); }
+    .h2h-badge { font-size: 0.7rem; color: #b8c7de; background: #121a28; border-radius: 12px; padding: 4px 10px; text-align: center; border: 1px solid var(--border-dim); }
     .context-alert { font-size: 0.68rem; color: var(--warning); background: rgba(255,183,77,0.12); border: 1px solid #5c4a1e; border-radius: 10px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px; }
     .card-actions { display: flex; justify-content: center; }
-    .btn-analyze { background: #0f1b2c; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; padding: 10px 24px; border-radius: 50px; font-size: 0.9rem; cursor: pointer; width: 100%; transition: 0.2s; }
-    .btn-analyze:hover { background: var(--accent); color: #0a0f1a; box-shadow: 0 0 14px var(--accent-glow); }
-    .ai-analysis-panel { background: #0e1624; border-radius: 28px; padding: 20px; margin: 18px 0; border: 1px solid #2b3c5a; }
+    .btn-analyze { background: var(--accent); border: none; color: #06101f; font-weight: 700; padding: 10px 24px; border-radius: 50px; font-size: 0.9rem; cursor: pointer; width: 100%; transition: 0.2s; }
+    .btn-analyze:hover { background: #1475e1; box-shadow: 0 0 14px var(--accent-glow); }
+    .ai-analysis-panel { background: var(--bg-elev); border-radius: 28px; padding: 20px; margin: 18px 0; border: 1px solid var(--border-dim); }
     .analysing-bar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
     .progress-step { display: flex; align-items: center; gap: 10px; color: #b0c4de; font-size: 0.85rem; }
     .progress-step.active { color: var(--accent); font-weight: 600; }
@@ -67,71 +103,69 @@
     .market-grid.two { grid-template-columns: repeat(2, 1fr); }
     .market-grid.four { grid-template-columns: repeat(4, 1fr); }
     .market-grid.six { grid-template-columns: repeat(3, 1fr); }
-    .market-cell { background: #1c263b; border-radius: 14px; padding: 10px 6px; text-align: center; border: 1px solid transparent; }
+    .market-cell { background: var(--bg-cell); border-radius: 14px; padding: 10px 6px; text-align: center; border: 1px solid transparent; }
     .market-cell.highlight { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
     .market-cell .val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
-    .market-cell .lbl { font-size: 0.65rem; color: #b0c4de; margin-top: 2px; }
+    .market-cell .lbl { font-size: 0.65rem; color: #b8c7de; margin-top: 2px; }
     .market-cell .sub { font-size: 0.6rem; color: #7d8fa8; margin-top: 2px; }
     .prob-note { font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin-top: 4px; }
-    .confidence-badge { background: #16202f; border-radius: 40px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+    .confidence-badge { background: #121a28; border-radius: 40px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; border: 1px solid var(--border-dim); }
 
     .suggestion-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
-    .suggestion-tab { flex: 1; padding: 10px 8px; border-radius: 14px; font-size: 0.78rem; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid #2b3c5a; background: #101b2b; color: #b0c4de; transition: 0.2s; }
-    .suggestion-tab.active-safe { background: rgba(0,230,118,0.15); border-color: var(--accent); color: var(--accent); }
+    .suggestion-tab { flex: 1; padding: 10px 8px; border-radius: 14px; font-size: 0.78rem; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid var(--border-dim); background: #121a28; color: #b8c7de; transition: 0.2s; }
+    .suggestion-tab.active-safe { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .suggestion-tab.active-risk { background: rgba(255,183,77,0.15); border-color: var(--warning); color: var(--warning); }
     .suggestion-tab.active-cal { background: rgba(79,195,247,0.15); border-color: #4fc3f7; color: #4fc3f7; }
 
     .suggestion-list { display: flex; flex-direction: column; gap: 8px; }
-    .suggested-bet { background: #0c1624; border-left: 4px solid var(--accent); padding: 14px 16px; border-radius: 18px; position: relative; }
+    .suggested-bet { background: #121a28; border-left: 4px solid var(--accent); padding: 14px 16px; border-radius: 18px; position: relative; border-top: 1px solid var(--border-dim); border-right: 1px solid var(--border-dim); border-bottom: 1px solid var(--border-dim); }
     .suggested-bet.rank-1 { border-left-width: 6px; }
     .suggested-bet.risk { border-left-color: var(--warning); background: #1a1408; }
-    .suggested-bet .rank { position: absolute; top: 10px; right: 12px; background: #16202f; border: 1px solid #2b3c5a; color: #9ab0d0; font-size: 0.65rem; font-weight: 800; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-    .suggested-bet.rank-1 .rank { background: var(--accent); color: #0a0f1a; border-color: var(--accent); }
+    .suggested-bet .rank { position: absolute; top: 10px; right: 12px; background: #121a28; border: 1px solid var(--border-dim); color: #9ab0d0; font-size: 0.65rem; font-weight: 800; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .suggested-bet.rank-1 .rank { background: var(--accent); color: #06101f; border-color: var(--accent); }
     .suggested-bet.risk.rank-1 .rank { background: var(--warning); color: #0a0f1a; border-color: var(--warning); }
-    .suggested-bet .label { font-size: 0.72rem; color: #9ab0d0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .suggested-bet .label { font-size: 0.72rem; color: #8b9bb4; text-transform: uppercase; letter-spacing: 0.5px; }
     .suggested-bet .market { font-size: 1.2rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
     .suggested-bet.risk .market { color: var(--warning); }
-    .suggested-bet .meta { font-size: 0.8rem; color: #b0c4de; }
-    .suggested-bet .why { font-size: 0.72rem; color: #9ab0d0; margin-top: 6px; line-height: 1.4; border-top: 1px solid #1e2a3f; padding-top: 6px; }
+    .suggested-bet .meta { font-size: 0.8rem; color: #b8c7de; }
+    .suggested-bet .why { font-size: 0.72rem; color: #8b9bb4; margin-top: 6px; line-height: 1.4; border-top: 1px solid var(--border-dim); padding-top: 6px; }
     .risk-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.62rem; font-weight: 700; margin-left: 6px; }
     .risk-moderado { background: rgba(255,183,77,0.2); color: var(--warning); }
     .risk-alto { background: rgba(255,94,94,0.2); color: var(--danger); }
     .risk-muito-alto { background: rgba(255,94,94,0.35); color: #ffb0b0; }
 
-    .btn-generate { background: var(--accent); border: none; color: #0a0f1a; font-weight: 700; padding: 14px; border-radius: 40px; width: 100%; font-size: 1rem; cursor: pointer; box-shadow: 0 0 15px var(--accent-glow); margin-top: 8px; }
-    .explain-box { background: #0d1727; border-radius: 16px; padding: 14px; margin: 14px 0; font-size: 0.78rem; color: #b0c4de; border: 1px solid #23304a; line-height: 1.5; }
+    .btn-generate { background: var(--accent); border: none; color: #06101f; font-weight: 700; padding: 14px; border-radius: 40px; width: 100%; font-size: 1rem; cursor: pointer; box-shadow: 0 0 15px var(--accent-glow); margin-top: 8px; }
+    .explain-box { background: #121a28; border-radius: 16px; padding: 14px; margin: 14px 0; font-size: 0.78rem; color: #b8c7de; border: 1px solid var(--border-dim); line-height: 1.5; }
     .explain-box strong { color: var(--accent); }
-    .players-list { display: flex; flex-direction: column; gap: 6px; }
-    .player-row { background: #1a2638; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
-    .player-row .name { font-weight: 600; flex: 1; }
-    .player-row .team-tag { font-size: 0.65rem; color: #7d8fa8; margin-left: 6px; }
-    .player-row .stat { color: var(--accent); font-weight: 700; margin-left: 10px; }
-    .history-section { margin-top: 24px; border-top: 1px solid #253249; padding-top: 16px; }
-    .history-section h3 { margin-bottom: 12px; font-size: 0.95rem; color: #9ab0d0; }
-    .history-item { background: #101b2b; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; border-left: 3px solid var(--accent); }
+    .history-section { margin-top: 24px; border-top: 1px solid var(--border-dim); padding-top: 16px; }
+    .history-section h3 { margin-bottom: 12px; font-size: 0.95rem; color: #8b9bb4; }
+    .history-item { background: #121a28; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; border-left: 3px solid var(--accent); border-top: 1px solid var(--border-dim); border-right: 1px solid var(--border-dim); border-bottom: 1px solid var(--border-dim); }
     .history-item .match { font-weight: 600; flex: 1; }
     .history-item .suggestion { color: var(--accent); font-weight: 600; font-size: 0.8rem; }
-    .fixed-footer { position: fixed; bottom: 0; left: 0; right: 0; background: #0b111e; color: #7a8da8; text-align: center; padding: 8px 12px; font-size: 0.7rem; border-top: 1px solid #1d2a3f; z-index: 40; }
+    .fixed-footer { position: fixed; bottom: 0; left: 0; right: 0; background: #0b111e; color: #7a8da8; text-align: center; padding: 8px 12px; font-size: 0.7rem; border-top: 1px solid var(--border-dim); z-index: 40; }
     .hidden { display: none !important; }
-    .disclaimer-note { background: #0f1c2e; border: 1px solid #2b3c5a; border-radius: 14px; padding: 12px 14px; font-size: 0.72rem; color: #9ab0d0; margin: 12px 0; text-align: center; }
+    .disclaimer-note { background: #121a28; border: 1px solid var(--border-dim); border-radius: 14px; padding: 12px 14px; font-size: 0.72rem; color: #8b9bb4; margin: 12px 0; text-align: center; }
     .disclaimer-note strong { color: var(--accent); }
     .loader { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 30px; color: var(--text-secondary); font-size: 0.9rem; }
     .stats-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    .stats-table td { padding: 6px 4px; border-bottom: 1px solid #1e2a3f; }
-    .stats-table td:first-child { color: #9ab0d0; }
-    .stats-table td:nth-child(2), .stats-table td:nth-child(3) { text-align: center; font-weight: 700; color: var(--accent); }
+    .stats-table td { padding: 6px 4px; border-bottom: 1px solid var(--border-dim); }
+    .stats-table td:first-child { color: #8b9bb4; }
+    .stats-table td:nth-child(2), .stats-table td:nth-child(3), .stats-table td:nth-child(4) { text-align: center; font-weight: 700; color: var(--accent); }
     .h2h-summary { display: flex; gap: 8px; justify-content: center; font-size: 0.8rem; margin: 8px 0; }
-    .h2h-chip { background: #142438; border-radius: 12px; padding: 6px 10px; text-align: center; flex: 1; border: 1px solid #23304a; }
+    .h2h-chip { background: #121a28; border-radius: 12px; padding: 6px 10px; text-align: center; flex: 1; border: 1px solid var(--border-dim); }
     .h2h-chip .num { font-weight: 800; color: var(--accent); }
     .error-banner { background: #2a1620; border: 1px solid #5c2a35; color: #ffb0b0; padding: 12px; border-radius: 12px; font-size: 0.8rem; margin: 10px 0; white-space: pre-wrap; }
-    .conf-breakdown { font-size: 0.68rem; color: #9ab0d0; margin-top: 4px; text-align: center; line-height: 1.4; }
+    .conf-breakdown { font-size: 0.68rem; color: #8b9bb4; margin-top: 4px; text-align: center; line-height: 1.4; }
     .value-tag { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.6rem; font-weight: 700; margin-left: 6px; }
-    .value-pos { background: rgba(0,230,118,0.2); color: var(--accent); }
+    .value-pos { background: rgba(46,204,113,0.2); color: var(--success); }
     .value-neg { background: rgba(255,94,94,0.2); color: var(--danger); }
-    .cal-row { background: #101b2b; border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
+    .cal-row { background: #121a28; border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; border: 1px solid var(--border-dim); }
     .cal-row .cat { font-weight: 600; }
-    .cal-row .stats { color: #9ab0d0; font-size: 0.75rem; }
+    .cal-row .stats { color: #8b9bb4; font-size: 0.75rem; }
     .cal-row .pct { font-weight: 800; color: var(--accent); }
+    .odd-source-tag { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.58rem; font-weight: 700; margin-left: 6px; background: #1e2a3f; color: #9ab0d0; }
+    .odd-source-real { background: rgba(46,204,113,0.15); color: var(--success); }
+    .odd-source-est { background: rgba(255,183,77,0.15); color: var(--warning); }
   </style>
 </head>
 <body>
@@ -139,7 +173,7 @@
     <div class="app-header">
       <div>
         <div class="logo">Aposta<span>IA</span></div>
-        <span class="subtitle">Contexto + blend mercado + calibração + filtros</span>
+        <span class="subtitle">País → Campeonato → Jogos</span>
       </div>
     </div>
 
@@ -155,7 +189,20 @@
       <button class="date-today" id="todayBtn">Hoje</button>
     </div>
 
-    <!-- Filtros e ordenação -->
+    <!-- Seletor em cascata: País → Campeonato -->
+    <div class="selector-bar">
+      <button class="selector-btn" id="countrySelectorBtn">
+        <span id="countrySelectorLabel">🌍 País</span>
+        <span class="arrow">▼</span>
+      </button>
+      <button class="selector-btn" id="leagueSelectorBtn" disabled>
+        <span id="leagueSelectorLabel">🏆 Campeonato</span>
+        <span class="arrow">▼</span>
+      </button>
+    </div>
+    <div id="countryDropdown" class="dropdown hidden"></div>
+    <div id="leagueDropdown" class="dropdown hidden"></div>
+
     <div class="filter-bar" id="filterBar">
       <div class="filter-chip active" data-sort="default">Padrão</div>
       <div class="filter-chip" data-sort="confidence">Maior confiança</div>
@@ -164,7 +211,6 @@
       <div class="filter-chip warn" data-filter="alerts">⚠️ Só com alertas</div>
     </div>
 
-    <div class="chips-scroll" id="chips"></div>
     <div class="matches-list" id="matches"></div>
     <div id="ai-panel" class="ai-analysis-panel hidden"><div id="ai-content"></div></div>
     <div id="history-section" class="history-section hidden">
@@ -173,7 +219,7 @@
     </div>
 
     <div class="disclaimer-note">
-      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>15 jogos (dupla janela 5+15)</strong> + <strong>H2H</strong> + <strong>odds de mercado</strong> quando disponíveis. Não constituem garantia de resultado.
+      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>15 jogos (dupla janela 5+15)</strong> + <strong>H2H</strong> + <strong>odds reais do mercado</strong> (quando disponíveis). Não constituem garantia de resultado.
     </div>
   </div>
 
@@ -185,7 +231,7 @@
     // ============================================================
     // CONFIGURAÇÃO
     // ============================================================
-    const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd';
+    const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd;
     const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
     const PROXIES = [
       { name: 'allorigins', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
@@ -194,24 +240,61 @@
     ];
     const SOFA_BASE = 'https://www.sofascore.com/api/v1';
     const FETCH_TIMEOUT = 8000;
-    const CACHE_KEY_PREFIX = 'apostaia_cache_v10_';
-    const CALIB_KEY = 'apostaia_calibration_v1';
+    const CACHE_KEY_PREFIX = 'apostaia_cache_v14_';
+    const ODDS_CACHE_KEY = 'apostaia_odds_v2_';
+    const ODDS_CACHE_TTL = 6 * 60 * 60 * 1000;
+    const CALIB_KEY = 'apostaia_calibration_v3';
 
-    const LEAGUES_APIF = [
-      { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', apiId: 71 },
-      { id: 'bra_b', name: 'Brasileirão Série B', flag: '🇧🇷', apiId: 72 },
-      { id: 'copa_br', name: 'Copa do Brasil', flag: '🇧🇷', apiId: 73 },
-      { id: 'libertadores', name: 'Copa Libertadores', flag: '🌎', apiId: 13 },
-      { id: 'champions', name: 'UEFA Champions League', flag: '🇪🇺', apiId: 2 },
-      { id: 'europa', name: 'UEFA Europa League', flag: '🇪🇺', apiId: 3 },
-      { id: 'premier', name: 'Premier League', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', apiId: 39 },
-      { id: 'laliga', name: 'La Liga', flag: '🇪🇸', apiId: 140 },
-      { id: 'seriea', name: 'Serie A (Itália)', flag: '🇮🇹', apiId: 135 },
-      { id: 'bundesliga', name: 'Bundesliga', flag: '🇩🇪', apiId: 78 },
-      { id: 'ligue1', name: 'Ligue 1', flag: '🇫🇷', apiId: 61 },
-      { id: 'primeira', name: 'Primeira Liga', flag: '🇵🇹', apiId: 94 }
+    // ============================================================
+    // PAÍSES E CAMPEONATOS (cascata)
+    // ============================================================
+    const COUNTRIES = [
+      { id: 'bra', name: 'Brasil', flag: '🇧🇷' },
+      { id: 'eng', name: 'Inglaterra', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
+      { id: 'esp', name: 'Espanha', flag: '🇪🇸' },
+      { id: 'ita', name: 'Itália', flag: '🇮🇹' },
+      { id: 'ger', name: 'Alemanha', flag: '🇩🇪' },
+      { id: 'fra', name: 'França', flag: '🇫🇷' },
+      { id: 'por', name: 'Portugal', flag: '🇵🇹' },
+      { id: 'eur', name: 'Europa', flag: '🇪🇺' },
+      { id: 'sam', name: 'América do Sul', flag: '🌎' }
     ];
-    const LEAGUES = LEAGUES_APIF.map(l => ({ id: l.id, name: l.name, flag: l.flag }));
+
+    const LEAGUES_BY_COUNTRY = {
+      bra: [
+        { id: 'bra_a', name: 'Brasileirão Série A', apiId: 71, sofaId: 325 },
+        { id: 'bra_b', name: 'Brasileirão Série B', apiId: 72, sofaId: 390 },
+        { id: 'copa_br', name: 'Copa do Brasil', apiId: 73, sofaId: 373 }
+      ],
+      eng: [
+        { id: 'premier', name: 'Premier League', apiId: 39, sofaId: 17 }
+      ],
+      esp: [
+        { id: 'laliga', name: 'La Liga', apiId: 140, sofaId: 8 }
+      ],
+      ita: [
+        { id: 'seriea', name: 'Serie A (Itália)', apiId: 135, sofaId: 23 }
+      ],
+      ger: [
+        { id: 'bundesliga', name: 'Bundesliga', apiId: 78, sofaId: 35 }
+      ],
+      fra: [
+        { id: 'ligue1', name: 'Ligue 1', apiId: 61, sofaId: 34 }
+      ],
+      por: [
+        { id: 'primeira', name: 'Primeira Liga', apiId: 94, sofaId: 238 }
+      ],
+      eur: [
+        { id: 'champions', name: 'UEFA Champions League', apiId: 2, sofaId: 7 },
+        { id: 'europa', name: 'UEFA Europa League', apiId: 3, sofaId: 679 }
+      ],
+      sam: [
+        { id: 'libertadores', name: 'Copa Libertadores', apiId: 13, sofaId: 384 }
+      ]
+    };
+
+    // Lista achatada apenas para compatibilidade com o resto do código
+    const LEAGUES_APIF = Object.values(LEAGUES_BY_COUNTRY).flat();
 
     // ============================================================
     // UTIL
@@ -232,6 +315,19 @@
       try { localStorage.setItem(CACHE_KEY_PREFIX + dateStr, JSON.stringify(payload)); } catch {}
     }
 
+    function getCachedOdds(fixtureId) {
+      try {
+        const raw = localStorage.getItem(ODDS_CACHE_KEY + fixtureId);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (Date.now() - obj.t > ODDS_CACHE_TTL) return null;
+        return obj.d;
+      } catch { return null; }
+    }
+    function saveCachedOdds(fixtureId, odds) {
+      try { localStorage.setItem(ODDS_CACHE_KEY + fixtureId, JSON.stringify({ d: odds, t: Date.now() })); } catch {}
+    }
+
     function fetchTimeout(url, ms, headers = {}) {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Timeout')), ms);
@@ -246,65 +342,57 @@
     }
 
     // ============================================================
-    // CONTEXTO / ALERTAS
+    // ALERTAS DE CONTEXTO
     // ============================================================
-    // Gera alertas heurísticos a partir dos dados disponíveis.
-    // Se a API trouxer informações específicas (ex.: lesões), serão adicionadas.
     function detectContextAlerts(home, away, h2h) {
       const alerts = [];
       if (!home || !away) return alerts;
 
-      // Time com pouco descanso (se sampleSize pequeno e mudança recente de resultados)
       const homeForm = (home.form || '').split(' ');
       const awayForm = (away.form || '').split(' ');
 
-      // Mudança brusca de padrão (ex.: 3 últimos resultados muito diferentes da média)
       function patternShift(form) {
         if (form.length < 6) return false;
         const last3 = form.slice(0, 3).join('');
         const prev3 = form.slice(3, 6).join('');
         return last3 !== prev3 && (last3.includes('V') !== prev3.includes('V'));
       }
-      if (patternShift(homeForm)) alerts.push('🏠 ' + (home._name || 'Casa') + ': padrão de resultados mudou nos últimos 3 jogos');
-      if (patternShift(awayForm)) alerts.push('✈️ ' + (away._name || 'Fora') + ': padrão de resultados mudou nos últimos 3 jogos');
+      if (patternShift(homeForm)) alerts.push((home._name || 'Casa') + ': padrão de resultados mudou nos últimos 3 jogos');
+      if (patternShift(awayForm)) alerts.push((away._name || 'Fora') + ': padrão de resultados mudou nos últimos 3 jogos');
 
-      // Desempenho casa/fora muito discrepante (possível fator tático)
       if (home.homeRecord && home.awayRecord) {
         const diffHome = home.homeRecord.wins - home.awayRecord.wins;
-        if (Math.abs(diffHome) >= 3) alerts.push('🏠 ' + (home._name || 'Casa') + ': forte dependência do mando (' + home.homeRecord.wins + 'V casa vs ' + home.awayRecord.wins + 'V fora)');
+        if (Math.abs(diffHome) >= 3) alerts.push((home._name || 'Casa') + ': forte dependência do mando (' + home.homeRecord.wins + 'V casa vs ' + home.awayRecord.wins + 'V fora)');
       }
       if (away.homeRecord && away.awayRecord) {
         const diffAway = away.awayRecord.wins - away.homeRecord.wins;
-        if (Math.abs(diffAway) >= 3) alerts.push('✈️ ' + (away._name || 'Fora') + ': desempenho fora muito diferente de casa');
+        if (Math.abs(diffAway) >= 3) alerts.push((away._name || 'Fora') + ': desempenho fora muito diferente de casa');
       }
 
-      // H2H muito desequilibrado
       if (h2h && h2h.totalGames >= 4) {
-        if (h2h.winsA - h2h.winsB >= 3) alerts.push('⚔️ H2H favorável ao mandante (' + h2h.winsA + 'V vs ' + h2h.winsB + 'V)');
-        else if (h2h.winsB - h2h.winsA >= 3) alerts.push('⚔️ H2H favorável ao visitante (' + h2h.winsB + 'V vs ' + h2h.winsA + 'V)');
+        if (h2h.winsA - h2h.winsB >= 3) alerts.push('H2H favorável ao mandante (' + h2h.winsA + 'V vs ' + h2h.winsB + 'V)');
+        else if (h2h.winsB - h2h.winsA >= 3) alerts.push('H2H favorável ao visitante (' + h2h.winsB + 'V vs ' + h2h.winsA + 'V)');
       }
 
-      // Muitos empates recentes (jogo travado)
-      if (home.draws >= 4 && away.draws >= 4) alerts.push('🤝 Ambos times com muitos empates recentes (' + home.draws + ' e ' + away.draws + ')');
+      if (home.draws >= 4 && away.draws >= 4) alerts.push('Ambos times com muitos empates recentes (' + home.draws + ' e ' + away.draws + ')');
 
-      // Sequência de vitórias/derrotas
       if (homeForm.slice(0, 3).every(r => r === 'V') && awayForm.slice(0, 3).every(r => r === 'D')) {
-        alerts.push('🔥 ' + (home._name || 'Casa') + ' em alta vs ' + (away._name || 'Fora') + ' em baixa');
+        alerts.push((home._name || 'Casa') + ' em alta vs ' + (away._name || 'Fora') + ' em baixa');
       } else if (awayForm.slice(0, 3).every(r => r === 'V') && homeForm.slice(0, 3).every(r => r === 'D')) {
-        alerts.push('🔥 ' + (away._name || 'Fora') + ' em alta vs ' + (home._name || 'Casa') + ' em baixa');
+        alerts.push((away._name || 'Fora') + ' em alta vs ' + (home._name || 'Casa') + ' em baixa');
       }
 
       return alerts;
     }
 
     // ============================================================
-    // CALIBRAÇÃO (localStorage)
+    // CALIBRAÇÃO
     // ============================================================
     function getCalibration() {
       try {
         const raw = localStorage.getItem(CALIB_KEY);
-        return raw ? JSON.parse(raw) : { picks: [], stats: {} };
-      } catch { return { picks: [], stats: {} }; }
+        return raw ? JSON.parse(raw) : { picks: [] };
+      } catch { return { picks: [] }; }
     }
     function saveCalibration(cal) {
       try { localStorage.setItem(CALIB_KEY, JSON.stringify(cal)); } catch {}
@@ -314,11 +402,6 @@
       cal.picks.unshift(pick);
       if (cal.picks.length > 200) cal.picks = cal.picks.slice(0, 200);
       saveCalibration(cal);
-    }
-    function markCalibrationResult(id, result) {
-      const cal = getCalibration();
-      const p = cal.picks.find(x => x.id === id);
-      if (p) { p.result = result; p.settledAt = Date.now(); saveCalibration(cal); }
     }
     function computeCalibrationStats() {
       const cal = getCalibration();
@@ -342,37 +425,57 @@
     // ODDS DE MERCADO (API-Football)
     // ============================================================
     async function fetchMarketOddsAPIF(fixtureId) {
+      const cached = getCachedOdds(fixtureId);
+      if (cached) return cached;
+
       try {
-        const data = await apiFootballFetch(`/odds?fixture=${fixtureId}&bookmaker=8`);
-        const bookmakers = data.response || [];
+        const data = await apiFootballFetch(`/odds?fixture=${fixtureId}`);
+        const response = data.response || [];
+        if (!response.length) return null;
+
+        let oddsEntry = response.find(r => (r.bookmakers || []).some(b => b.id === 8));
+        if (!oddsEntry) oddsEntry = response[0];
+        const bookmakers = oddsEntry.bookmakers || [];
         if (!bookmakers.length) return null;
-        const oddsList = bookmakers[0].bookmakers || [];
-        if (!oddsList.length) return null;
-        const bets = oddsList[0].bets || [];
+        let bookmaker = bookmakers.find(b => b.id === 8) || bookmakers[0];
+        const bets = bookmaker.bets || [];
         const market = {};
+
         bets.forEach(b => {
           const name = (b.name || '').toLowerCase();
           (b.values || []).forEach(v => {
             const val = (v.value || '').toLowerCase();
             const odd = parseFloat(v.odd);
-            if (!isNaN(odd)) {
-              if (name.includes('match winner') || name.includes('1x2') || name.includes('winner')) {
-                if (val === 'home' || val === '1') market.home = odd;
-                if (val === 'draw' || val === 'x') market.draw = odd;
-                if (val === 'away' || val === '2') market.away = odd;
-              }
-              if (name.includes('over/under') && name.includes('2.5')) {
-                if (val.includes('over')) market.over25 = odd;
-                if (val.includes('under')) market.under25 = odd;
-              }
-              if (name.includes('both teams score') || name.includes('btts')) {
-                if (val === 'yes') market.bttsYes = odd;
-                if (val === 'no') market.bttsNo = odd;
-              }
+            if (isNaN(odd)) return;
+
+            if (name.includes('match winner') || name.includes('1x2') || name === 'winner') {
+              if (val === 'home' || val === '1') market.home = odd;
+              if (val === 'draw' || val === 'x') market.draw = odd;
+              if (val === 'away' || val === '2') market.away = odd;
+            }
+            if (name.includes('over/under') && name.includes('2.5')) {
+              if (val.includes('over')) market.over25 = odd;
+              if (val.includes('under')) market.under25 = odd;
+            }
+            if (name.includes('both teams score') || name.includes('btts')) {
+              if (val === 'yes') market.bttsYes = odd;
+              if (val === 'no') market.bttsNo = odd;
+            }
+            if (name.includes('double chance')) {
+              if (val.includes('home/draw') || val === '1x') market.dc1X = odd;
+              if (val.includes('draw/away') || val === 'x2') market.dcX2 = odd;
+              if (val.includes('home/away') || val === '12') market.dc12 = odd;
+            }
+            if (name.includes('draw no bet')) {
+              if (val === 'home' || val === '1') market.dnbHome = odd;
+              if (val === 'away' || val === '2') market.dnbAway = odd;
             }
           });
         });
-        return Object.keys(market).length ? market : null;
+
+        const result = Object.keys(market).length ? market : null;
+        if (result) saveCachedOdds(fixtureId, result);
+        return result;
       } catch (e) {
         console.warn('Odds API-Football falhou:', e);
         return null;
@@ -394,11 +497,6 @@
       const wins = Math.floor(pts / 3);
       const draws = pts % 3;
       const base = teamName || 'Time';
-      const scorers = [
-        { name: base + ' · Atacante 1', goals: Math.max(1, Math.round(gf * 6 + (h % 5))) },
-        { name: base + ' · Atacante 2', goals: Math.max(1, Math.round(gf * 4 + ((h >> 2) % 4))) },
-        { name: base + ' · Meia', goals: Math.max(1, Math.round(gf * 2 + ((h >> 4) % 3))) }
-      ];
       return {
         gf: +gf.toFixed(2), ga: +ga.toFixed(2),
         gfRaw: +gf.toFixed(2), gaRaw: +ga.toFixed(2),
@@ -412,7 +510,6 @@
         bttsRate: +btts.toFixed(2),
         possession: 42 + (h % 30),
         shots: +(7 + gf * 3.2).toFixed(1),
-        topScorers: scorers,
         topAssister: { name: base + ' · Garçom', assists: Math.max(1, Math.round(gf * 4)) },
         _source: 'estimado',
         _sampleSize: 0,
@@ -422,7 +519,7 @@
     }
 
     // ============================================================
-    // CÁLCULO DE ESTATÍSTICAS
+    // ESTATÍSTICAS DOS JOGOS
     // ============================================================
     function computeTeamStatsFromMatches(matches, teamId, teamName, isHome, oppGaList, oppGfList) {
       if (!matches.length) return getDeterministicStats(teamName, isHome);
@@ -479,11 +576,6 @@
 
       const h = hashStr(teamName || String(teamId));
       const base = teamName || 'Time';
-      const scorers = [
-        { name: base + ' · Atacante 1', goals: Math.max(1, Math.round(adjGF * 6 + (h % 5))) },
-        { name: base + ' · Atacante 2', goals: Math.max(1, Math.round(adjGF * 4 + ((h >> 2) % 4))) },
-        { name: base + ' · Meia', goals: Math.max(1, Math.round(adjGF * 2 + ((h >> 4) % 3))) }
-      ];
 
       return {
         gf: +adjGF.toFixed(2), ga: +adjGA.toFixed(2),
@@ -497,7 +589,6 @@
         shots: +(7 + adjGF * 3.2).toFixed(1),
         cardsRate: +(1.5 + (h % 20) / 10).toFixed(1),
         cornersRate: +(4.0 + (h % 35) / 10).toFixed(1),
-        topScorers: scorers,
         topAssister: { name: base + ' · Garçom', assists: Math.max(1, Math.round(adjGF * 4)) },
         homeRecord: { games: homeGames, wins: homeWins, gf: homeGames ? +(homeGF/homeGames).toFixed(2) : 0, ga: homeGames ? +(homeGA/homeGames).toFixed(2) : 0 },
         awayRecord: { games: awayGames, wins: awayWins, gf: awayGames ? +(awayGF/awayGames).toFixed(2) : 0, ga: awayGames ? +(awayGA/awayGames).toFixed(2) : 0 },
@@ -615,18 +706,16 @@
     async function fetchMatchesByDateSofa(dateStr) {
       const d = await sofaFetch('/sport/football/scheduled-events/' + dateStr);
       const events = d.events || [];
-      const SOFA_TOURNAMENT_MAP = {
-        325: 'bra_a', 390: 'bra_b', 373: 'copa_br', 384: 'libertadores',
-        7: 'champions', 679: 'europa', 17: 'premier', 8: 'laliga',
-        23: 'seriea', 35: 'bundesliga', 34: 'ligue1', 238: 'primeira'
-      };
+      const SOFA_MAP = {};
+      LEAGUES_APIF.forEach(l => { SOFA_MAP[l.sofaId] = l.id; });
+
       const matchesByLeague = {};
       LEAGUES_APIF.forEach(l => { matchesByLeague[l.id] = []; });
       const teamIds = new Set();
 
       events.forEach(ev => {
         const tId = ev.tournament && ev.tournament.uniqueTournament && ev.tournament.uniqueTournament.id;
-        const leagueId = SOFA_TOURNAMENT_MAP[tId];
+        const leagueId = SOFA_MAP[tId];
         if (!leagueId) return;
         const start = new Date(ev.startTimestamp * 1000);
         const hhmm = String(start.getHours()).padStart(2,'0') + ':' + String(start.getMinutes()).padStart(2,'0');
@@ -690,17 +779,15 @@
       const sampleTeams = ['Flamengo', 'Palmeiras', 'São Paulo', 'Corinthians', 'Arsenal', 'Chelsea', 'Real Madrid', 'Barcelona'];
       const teams = {};
       sampleTeams.forEach((t, i) => { teams[t] = getDeterministicStats(t, i % 2 === 0); });
-      const matches = {
-        bra_a: [
-          { home: 'Flamengo', away: 'Palmeiras', homeId: 1, awayId: 2, time: '16:00', date: dateStr },
-          { home: 'São Paulo', away: 'Corinthians', homeId: 3, awayId: 4, time: '18:30', date: dateStr }
-        ],
-        bra_b: [], copa_br: [], libertadores: [], champions: [], europa: [],
-        premier: [{ home: 'Arsenal', away: 'Chelsea', homeId: 13, awayId: 14, time: '15:00', date: dateStr }],
-        laliga: [{ home: 'Real Madrid', away: 'Barcelona', homeId: 11, awayId: 15, time: '16:00', date: dateStr }],
-        seriea: [], bundesliga: [], ligue1: [], primeira: []
-      };
-      return { source: 'Fallback local', updated_at: new Date().toISOString(), leagues: LEAGUES, teams, matches, h2h: {} };
+      const matches = {};
+      LEAGUES_APIF.forEach(l => { matches[l.id] = []; });
+      matches['bra_a'] = [
+        { home: 'Flamengo', away: 'Palmeiras', homeId: 1, awayId: 2, time: '16:00', date: dateStr },
+        { home: 'São Paulo', away: 'Corinthians', homeId: 3, awayId: 4, time: '18:30', date: dateStr }
+      ];
+      matches['premier'] = [{ home: 'Arsenal', away: 'Chelsea', homeId: 13, awayId: 14, time: '15:00', date: dateStr }];
+      matches['laliga'] = [{ home: 'Real Madrid', away: 'Barcelona', homeId: 11, awayId: 15, time: '16:00', date: dateStr }];
+      return { source: 'Fallback local', updated_at: new Date().toISOString(), leagues: LEAGUES_APIF, teams, matches, h2h: {} };
     }
 
     // ============================================================
@@ -758,9 +845,6 @@
       probHomeWin /= total1; probDraw /= total1; probAwayWin /= total1;
       for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) matrix[h][a] /= total1;
 
-      // ============================================================
-      // BLEND COM ODDS DE MERCADO (80/20)
-      // ============================================================
       let blendInfo = null;
       if (marketOdds && marketOdds.home && marketOdds.draw && marketOdds.away) {
         const mHome = 1 / marketOdds.home;
@@ -876,36 +960,6 @@
       const pFirstHome = pHomeFirst * (1 - pNoGoals);
       const pFirstAway = pAwayFirst * (1 - pNoGoals);
 
-      const homeScorers = home.topScorers || [home.topScorer || { name: 'Artilheiro', goals: 0 }];
-      const awayScorers = away.topScorers || [away.topScorer || { name: 'Artilheiro', goals: 0 }];
-
-      function scorerProbability(scorer, teamGF, lambda) {
-        const share = (scorer.goals || 1) / Math.max(1, (teamGF || 1.3) * 10);
-        return Math.min(0.85, share * lambda * 2.5);
-      }
-
-      const homeScorerMarkets = homeScorers.slice(0, 3).map((sc, idx) => ({
-        id: `scorer_home_${idx}`,
-        category: 'Jogador a Marcar',
-        label: `${sc.name} (${homeTeam})`,
-        prob: scorerProbability(sc, home.gf, lambdaHome),
-        odd: 0,
-        team: 'home',
-        player: sc
-      }));
-
-      const awayScorerMarkets = awayScorers.slice(0, 3).map((sc, idx) => ({
-        id: `scorer_away_${idx}`,
-        category: 'Jogador a Marcar',
-        label: `${sc.name} (${awayTeam})`,
-        prob: scorerProbability(sc, away.gf, lambdaAway),
-        odd: 0,
-        team: 'away',
-        player: sc
-      }));
-
-      const scorerMarkets = [...homeScorerMarkets, ...awayScorerMarkets].sort((a, b) => b.prob - a.prob);
-
       const scorelines = [];
       for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) scorelines.push({ h, a, prob: matrix[h][a] });
       scorelines.sort((x, y) => y.prob - x.prob);
@@ -917,7 +971,6 @@
         return Math.round(Math.min(maxOdd, Math.max(minOdd, odd)) * 100) / 100;
       }
 
-      scorerMarkets.forEach(m => { m.odd = fairOdd(m.prob, 1.30, 6.0); });
       topScorelines.forEach(sl => {
         sl.id = `score_${sl.h}_${sl.a}`;
         sl.category = 'Placar Exato';
@@ -958,18 +1011,17 @@
         { id: '1h_draw', category: '1º Tempo', label: 'Empate no 1ºT', prob: prob1HDraw, odd: fairOdd(prob1HDraw, 1.80, 4.0) },
         { id: '1h_away', category: '1º Tempo', label: 'Fora vence 1ºT', prob: prob1HAway, odd: fairOdd(prob1HAway, 1.80, 5.5) },
 
-        { id: 'dnb_home', category: 'Empate Anula', label: 'Casa (empate anula)', prob: dnbHomeProb, odd: fairOdd(dnbHomeProb, 1.20, 5.0) },
-        { id: 'dnb_away', category: 'Empate Anula', label: 'Fora (empate anula)', prob: dnbAwayProb, odd: fairOdd(dnbAwayProb, 1.20, 5.5) },
+        { id: 'dnb_home', category: 'Empate Anula', label: 'Casa (empate anula)', prob: dnbHomeProb, odd: fairOdd(dnbHomeProb, 1.20, 5.0), marketOdd: marketOdds ? marketOdds.dnbHome : null },
+        { id: 'dnb_away', category: 'Empate Anula', label: 'Fora (empate anula)', prob: dnbAwayProb, odd: fairOdd(dnbAwayProb, 1.20, 5.5), marketOdd: marketOdds ? marketOdds.dnbAway : null },
 
-        { id: 'dc_1x', category: 'Dupla Hipótese', label: 'Casa ou Empate (1X)', prob: dc1X, odd: fairOdd(dc1X, 1.10, 2.0) },
-        { id: 'dc_x2', category: 'Dupla Hipótese', label: 'Empate ou Fora (X2)', prob: dcX2, odd: fairOdd(dcX2, 1.10, 2.0) },
-        { id: 'dc_12', category: 'Dupla Hipótese', label: 'Casa ou Fora (12)', prob: dc12, odd: fairOdd(dc12, 1.10, 2.0) },
+        { id: 'dc_1x', category: 'Dupla Hipótese', label: 'Casa ou Empate (1X)', prob: dc1X, odd: fairOdd(dc1X, 1.10, 2.0), marketOdd: marketOdds ? marketOdds.dc1X : null },
+        { id: 'dc_x2', category: 'Dupla Hipótese', label: 'Empate ou Fora (X2)', prob: dcX2, odd: fairOdd(dcX2, 1.10, 2.0), marketOdd: marketOdds ? marketOdds.dcX2 : null },
+        { id: 'dc_12', category: 'Dupla Hipótese', label: 'Casa ou Fora (12)', prob: dc12, odd: fairOdd(dc12, 1.10, 2.0), marketOdd: marketOdds ? marketOdds.dc12 : null },
 
         { id: 'first_home', category: 'Primeiro a Marcar', label: 'Casa marca primeiro', prob: pFirstHome, odd: fairOdd(pFirstHome, 1.20, 4.5) },
         { id: 'first_away', category: 'Primeiro a Marcar', label: 'Fora marca primeiro', prob: pFirstAway, odd: fairOdd(pFirstAway, 1.20, 5.0) },
         { id: 'first_none', category: 'Primeiro a Marcar', label: 'Sem gols', prob: pNoGoals, odd: fairOdd(pNoGoals, 3.0, 12.0) },
 
-        ...scorerMarkets,
         ...topScorelines,
 
         ...[-1.5, -1.0, -0.5, 0.5, 1.0, 1.5].map(line => {
@@ -992,9 +1044,15 @@
         }).flat()
       ];
 
-      // ============================================================
-      // JUSTIFICATIVAS
-      // ============================================================
+      markets.forEach(m => {
+        if (m.marketOdd && m.marketOdd > 1) {
+          m.odd = m.marketOdd;
+          m.oddSource = 'real';
+        } else {
+          m.oddSource = 'estimada';
+        }
+      });
+
       function buildWhy(m) {
         const p = home, a = away;
         if (m.id === '1x2_home') return `${homeTeam} venceu ${home.wins} dos últimos 10 (${home.form}). Boost casa ${homeBoostUse.toFixed(2)}.`;
@@ -1011,7 +1069,6 @@
         if (m.category === 'Empate Anula') return `Casa ${Math.round(probHomeWin*100)}% · Fora ${Math.round(probAwayWin*100)}% · Empate devolve.`;
         if (m.category === 'Dupla Hipótese') return `Combinação de resultados 1X2 do modelo.`;
         if (m.category === 'Primeiro a Marcar') return `λ casa ${lambdaHome.toFixed(2)} × λ fora ${lambdaAway.toFixed(2)}. ${Math.round(pNoGoals*100)}% sem gols.`;
-        if (m.category === 'Jogador a Marcar') return `Probabilidade estimada com base na participação em gols do time (últimos 10 jogos).`;
         if (m.category === 'Placar Exato') return `Placar mais provável da matriz de Poisson ajustada.`;
         if (m.category === 'Handicap Asiático') return `Linha aplicada sobre a matriz de placares.`;
         if (m.category === 'Handicap Europeu') return `Handicap de gols no 1X2 (3-way).`;
@@ -1029,7 +1086,7 @@
         if (o < 1.35) score *= 0.80;
         else if (o < 1.50) score *= 0.90;
         if (m.category === 'Cartões' || m.category === 'Escanteios') score *= 0.90;
-        if (m.category === 'Placar Exato' || m.category === 'Jogador a Marcar') score *= 0.75;
+        if (m.category === 'Placar Exato') score *= 0.75;
         if (m.category === 'Handicap Asiático' || m.category === 'Handicap Europeu') score *= 0.88;
         if (m.category === 'Resultado' || m.category === 'Total de Gols' || m.category === 'Ambas Marcam') score *= 1.06;
         return score;
@@ -1074,9 +1131,6 @@
       const bestMarket = top3Safe[0];
       const highestProbMarket = markets.reduce((a, b) => a.prob > b.prob ? a : b);
 
-      // ============================================================
-      // CONFIANÇA
-      // ============================================================
       const sampleHome = home._sampleSize || 0;
       const sampleAway = away._sampleSize || 0;
       const sampleFactor = Math.min(1, ((sampleHome + sampleAway) / 2) / 10);
@@ -1115,8 +1169,6 @@
         homeForm: homePts, awayForm: awayPts,
         h2hAdjHome, h2hAdjAway,
         players: {
-          homeScorers: homeScorers.slice(0, 3),
-          awayScorers: awayScorers.slice(0, 3),
           homeTopAssister: home.topAssister || { name: '—', assists: 0 },
           awayTopAssister: away.topAssister || { name: '—', assists: 0 }
         },
@@ -1141,7 +1193,8 @@
     // ============================================================
     // ESTADO
     // ============================================================
-    let currentLeague = 'bra_a';
+    let currentCountry = null;
+    let currentLeague = null;
     let selectedDate = new Date().toISOString().slice(0,10);
     let history = [];
     let data = null;
@@ -1149,7 +1202,6 @@
     let currentSort = 'default';
     let currentFilter = null;
 
-    const chipsEl = document.getElementById('chips');
     const matchesEl = document.getElementById('matches');
     const aiPanel = document.getElementById('ai-panel');
     const aiContent = document.getElementById('ai-content');
@@ -1158,13 +1210,73 @@
     const sourceInfo = document.getElementById('sourceInfo');
     const filterBar = document.getElementById('filterBar');
 
+    const countrySelectorBtn = document.getElementById('countrySelectorBtn');
+    const countrySelectorLabel = document.getElementById('countrySelectorLabel');
+    const countryDropdown = document.getElementById('countryDropdown');
+    const leagueSelectorBtn = document.getElementById('leagueSelectorBtn');
+    const leagueSelectorLabel = document.getElementById('leagueSelectorLabel');
+    const leagueDropdown = document.getElementById('leagueDropdown');
+
     function formatDateBR(iso) {
       if (!iso) return '—';
       const [y, m, d] = iso.split('-');
       return `${d}/${m}/${y}`;
     }
 
-    // Filtros
+    // ============================================================
+    // SELETOR EM CASCATA
+    // ============================================================
+    function renderCountryDropdown() {
+      countryDropdown.innerHTML = '';
+      COUNTRIES.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'dropdown-item' + (currentCountry && currentCountry.id === c.id ? ' active' : '');
+        item.innerHTML = `<span>${c.flag}</span> ${c.name}`;
+        item.onclick = () => {
+          currentCountry = c;
+          currentLeague = null;
+          countrySelectorLabel.textContent = `${c.flag} ${c.name}`;
+          leagueSelectorLabel.textContent = '🏆 Campeonato';
+          leagueSelectorBtn.disabled = false;
+          countryDropdown.classList.add('hidden');
+          leagueDropdown.classList.add('hidden');
+          renderLeagueDropdown();
+          matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um campeonato para ver os jogos.</div>`;
+        };
+        countryDropdown.appendChild(item);
+      });
+    }
+
+    function renderLeagueDropdown() {
+      leagueDropdown.innerHTML = '';
+      if (!currentCountry) return;
+      const leagues = LEAGUES_BY_COUNTRY[currentCountry.id] || [];
+      leagues.forEach(l => {
+        const item = document.createElement('div');
+        item.className = 'dropdown-item' + (currentLeague && currentLeague.id === l.id ? ' active' : '');
+        item.innerHTML = `🏆 ${l.name}`;
+        item.onclick = () => {
+          currentLeague = l;
+          leagueSelectorLabel.textContent = l.name;
+          leagueDropdown.classList.add('hidden');
+          renderMatches();
+        };
+        leagueDropdown.appendChild(item);
+      });
+    }
+
+    countrySelectorBtn.onclick = () => {
+      countryDropdown.classList.toggle('hidden');
+      leagueDropdown.classList.add('hidden');
+      if (!countryDropdown.classList.contains('hidden')) renderCountryDropdown();
+    };
+    leagueSelectorBtn.onclick = () => {
+      if (!currentCountry) return;
+      leagueDropdown.classList.toggle('hidden');
+      countryDropdown.classList.add('hidden');
+      if (!leagueDropdown.classList.contains('hidden')) renderLeagueDropdown();
+    };
+
     filterBar.addEventListener('click', e => {
       const chip = e.target.closest('.filter-chip');
       if (!chip) return;
@@ -1172,7 +1284,7 @@
       chip.classList.add('active');
       if (chip.dataset.sort) { currentSort = chip.dataset.sort; currentFilter = null; }
       else if (chip.dataset.filter) { currentFilter = chip.dataset.filter; currentSort = 'default'; }
-      renderMatches();
+      if (currentLeague) renderMatches();
     });
 
     // ============================================================
@@ -1185,8 +1297,7 @@
       if (cached && cached.data) {
         data = cached.data;
         sourceInfo.textContent = `${data.source || 'Cache'} · ${formatDateBR(dateStr)} (cache)`;
-        renderChips();
-        renderMatches();
+        if (currentLeague) renderMatches();
       }
 
       if (API_FOOTBALL_KEY && API_FOOTBALL_KEY !== 'SUA_CHAVE_AQUI') {
@@ -1219,7 +1330,7 @@
           const newData = {
             source: 'API-Football',
             updated_at: new Date().toISOString(),
-            leagues: LEAGUES,
+            leagues: LEAGUES_APIF,
             teams: {}, matches: matchesByLeague, h2h: h2hMap
           };
 
@@ -1243,8 +1354,8 @@
             data = newData;
             saveCacheDate(dateStr, { data: newData, savedAt: Date.now() });
             sourceInfo.textContent = `API-Football · ${total} jogos em ${formatDateBR(dateStr)}`;
-            renderChips();
-            renderMatches();
+            if (currentLeague) renderMatches();
+            else matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um país e um campeonato para ver os jogos.</div>`;
             return;
           }
         } catch (e) { console.warn('API-Football falhou:', e.message); }
@@ -1278,7 +1389,7 @@
         const newData = {
           source: 'Sofascore',
           updated_at: new Date().toISOString(),
-          leagues: LEAGUES,
+          leagues: LEAGUES_APIF,
           teams: {}, matches: matchesByLeague, h2h: h2hMap
         };
 
@@ -1302,8 +1413,8 @@
           data = newData;
           saveCacheDate(dateStr, { data: newData, savedAt: Date.now() });
           sourceInfo.textContent = `Sofascore · ${total} jogos em ${formatDateBR(dateStr)}`;
-          renderChips();
-          renderMatches();
+          if (currentLeague) renderMatches();
+          else matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um país e um campeonato para ver os jogos.</div>`;
           return;
         }
       } catch (e) { console.warn('Sofascore falhou:', e.message); }
@@ -1311,36 +1422,25 @@
       if (!cached) {
         data = getFallbackData(dateStr);
         sourceInfo.textContent = 'Fallback local (sem conexão com as APIs)';
-        renderChips();
-        renderMatches();
+        if (currentLeague) renderMatches();
+        else matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um país e um campeonato para ver os jogos.</div>`;
       } else {
         sourceInfo.textContent = `${cached.data.source || 'Cache'} · ${formatDateBR(dateStr)} (modo offline)`;
       }
     }
 
-    // ============================================================
-    // RENDERIZAÇÃO
-    // ============================================================
-    function renderChips() {
-      chipsEl.innerHTML = '';
-      data.leagues.forEach(l => {
-        const c = document.createElement('div');
-        c.className = `chip ${l.id === currentLeague ? 'active' : ''}`;
-        c.innerHTML = `<span>${l.flag}</span> ${l.name}`;
-        c.onclick = () => { currentLeague = l.id; renderChips(); renderMatches(); };
-        chipsEl.appendChild(c);
-      });
-    }
-
     function renderMatches() {
       matchesEl.innerHTML = '';
-      let list = data.matches[currentLeague] || [];
+      if (!currentLeague) {
+        matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um campeonato para ver os jogos.</div>`;
+        return;
+      }
+      let list = data.matches[currentLeague.id] || [];
       if (!list.length) {
-        matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#9ab0d0;font-size:0.9rem;">Nenhuma partida em ${formatDateBR(selectedDate)} neste campeonato.</div>`;
+        matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#8b9bb4;font-size:0.9rem;">Nenhuma partida em ${formatDateBR(selectedDate)} neste campeonato.</div>`;
         return;
       }
 
-      // Enriquece cada partida com alertas e métricas para ordenação
       const enriched = list.map(match => {
         const hs = data.teams[match.home] || getDeterministicStats(match.home, true);
         const as = data.teams[match.away] || getDeterministicStats(match.away, false);
@@ -1355,17 +1455,15 @@
         };
       });
 
-      // Aplica filtro
       let filtered = enriched;
       if (currentFilter === 'alerts') filtered = enriched.filter(e => e.alerts.length > 0);
 
-      // Ordena
       if (currentSort === 'confidence') filtered.sort((a, b) => b.confidence - a.confidence);
       else if (currentSort === 'goals') filtered.sort((a, b) => b.lambdaTotal - a.lambdaTotal);
       else if (currentSort === 'balance') filtered.sort((a, b) => b.balance - a.balance);
 
       if (!filtered.length) {
-        matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#9ab0d0;font-size:0.9rem;">Nenhuma partida corresponde ao filtro atual.</div>`;
+        matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#8b9bb4;font-size:0.9rem;">Nenhuma partida corresponde ao filtro atual.</div>`;
         return;
       }
 
@@ -1392,19 +1490,29 @@
       });
     }
 
-    function analyzeMatch(match) {
+    async function analyzeMatch(match) {
       aiPanel.classList.remove('hidden');
       aiPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       aiContent.innerHTML = `
         <div class="analysing-bar">
           <div class="progress-step active"><span class="spinner"></span> Coletando estatísticas (dupla janela 5+15)...</div>
+          <div class="progress-step"><span>⏳</span> Buscando odds reais do mercado</div>
           <div class="progress-step"><span>⏳</span> Ajustando pela força do adversário</div>
-          <div class="progress-step"><span>⏳</span> Buscando odds de mercado</div>
           <div class="progress-step"><span>⏳</span> Analisando contexto e alertas</div>
           <div class="progress-step"><span>⏳</span> Calculando mercados e sugestões</div>
         </div>
-        <div style="text-align:center;color:#9ab0d0;font-size:0.85rem;">🤖 IA analisando múltiplos mercados...</div>
+        <div style="text-align:center;color:#8b9bb4;font-size:0.85rem;">🤖 IA analisando múltiplos mercados...</div>
       `;
+
+      let marketOdds = null;
+      try {
+        if (API_FOOTBALL_KEY && API_FOOTBALL_KEY !== 'SUA_CHAVE_AQUI' && match.id) {
+          marketOdds = await fetchMarketOddsAPIF(match.id);
+        }
+      } catch (e) {
+        console.warn('Odds reais indisponíveis, usando estimativa:', e.message);
+      }
+
       const steps = aiContent.querySelectorAll('.progress-step');
       let i = 0;
       const iv = setInterval(() => {
@@ -1413,13 +1521,16 @@
           steps[i].innerHTML = `<span>✓</span> ${steps[i].textContent.replace('⏳ ','')}`;
           i++;
           if (i < steps.length) { steps[i].classList.add('active'); steps[i].innerHTML = `<span class="spinner"></span> ${steps[i].textContent.replace('⏳ ','')}`; }
-          else { clearInterval(iv); renderAnalysis(match); }
+          else { clearInterval(iv); renderAnalysis(match, marketOdds); }
         }
-      }, 300);
+      }, 400);
     }
 
     function marketCell(m, best) {
-      return `<div class="market-cell ${best ? 'highlight' : ''}"><div class="val">${Math.round(m.prob*100)}%</div><div class="lbl">${m.label}</div><div class="sub">@ ${m.odd.toFixed(2)}</div></div>`;
+      const sourceTag = m.oddSource === 'real'
+        ? `<span class="odd-source-tag odd-source-real">real</span>`
+        : `<span class="odd-source-tag odd-source-est">est.</span>`;
+      return `<div class="market-cell ${best ? 'highlight' : ''}"><div class="val">${Math.round(m.prob*100)}%</div><div class="lbl">${m.label}</div><div class="sub">@ ${m.odd.toFixed(2)} ${sourceTag}</div></div>`;
     }
 
     function renderSuggestionCard(m, rank, isRisk) {
@@ -1436,11 +1547,14 @@
           valueTag = `<span class="value-tag ${diff > 0 ? 'value-pos' : 'value-neg'}">${diff > 0 ? '+' : ''}${diff.toFixed(1)}% vs mercado</span>`;
         }
       }
+      const oddSourceTag = m.oddSource === 'real'
+        ? `<span class="odd-source-tag odd-source-real">real</span>`
+        : `<span class="odd-source-tag odd-source-est">estimada</span>`;
       return `
         <div class="suggested-bet ${riskCls} ${rankCls}">
           <div class="rank">${rank}º</div>
           <div class="label">${labelText} ${riskTag}</div>
-          <div class="market">${m.label} @ ${m.odd.toFixed(2)}${valueTag}</div>
+          <div class="market">${m.label} @ ${m.odd.toFixed(2)} ${oddSourceTag}${valueTag}</div>
           <div class="meta">Probabilidade: ${Math.round(m.prob*100)}% · ${m.category}</div>
           ${why}
         </div>
@@ -1450,7 +1564,7 @@
     function renderCalibrationTab() {
       const stats = computeCalibrationStats();
       if (stats.settled.length === 0) {
-        return `<div class="explain-box">Ainda sem histórico de acertos registrados. As sugestões Top 1 são salvas automaticamente e você pode marcar o resultado (acertou/errou) depois que cada jogo terminar. Use o botão "Marcar resultado" no card de cada análise.</div>`;
+        return `<div class="explain-box">Ainda sem histórico de acertos registrados. As sugestões Top 1 são salvas automaticamente e você pode marcar o resultado (acertou/errou) depois que cada jogo terminar.</div>`;
       }
       const byCatRows = Object.keys(stats.byCat).map(cat => {
         const c = stats.byCat[cat];
@@ -1486,20 +1600,18 @@
       `;
     }
 
-    function renderAnalysis(match) {
+    function renderAnalysis(match, marketOdds) {
       const h2h = data.h2h && data.h2h[`${match.homeId}_${match.awayId}`];
-      const m = calculateAllMarkets(match.home, match.away, data.teams, h2h);
+      const m = calculateAllMarkets(match.home, match.away, data.teams, h2h, marketOdds);
 
       const homeT = data.teams[match.home] || getDeterministicStats(match.home, true);
       const awayT = data.teams[match.away] || getDeterministicStats(match.away, false);
 
-      // Context alerts (para mostrar no painel)
       const alerts = detectContextAlerts(homeT, awayT, h2h);
       let confidence = m.confidence;
       if (alerts.length >= 2) confidence = Math.max(30, confidence - 10);
       else if (alerts.length === 1) confidence = Math.max(35, confidence - 5);
 
-      // Log para calibração (Top 1)
       const pickId = `${match.homeId || match.home}_${match.awayId || match.away}_${Date.now()}`;
       logCalibrationPick({
         id: pickId,
@@ -1546,29 +1658,6 @@
         `;
       }
 
-      // Jogador a marcar (3 por time)
-      const homeScorersList = m.players.homeScorers || [];
-      const awayScorersList = m.players.awayScorers || [];
-
-      const homeScorersHtml = homeScorersList.map(sc => {
-        const prob = Math.min(85, Math.round(((sc.goals || 0) / Math.max(1, (homeT.gf || 1.3) * 10)) * m.lambdaHome * 250));
-        return `
-          <div class="player-row">
-            <span class="name">${sc.name}<span class="team-tag">${match.home}</span></span>
-            <span class="stat">${prob}% marcar</span>
-          </div>
-        `;
-      }).join('');
-      const awayScorersHtml = awayScorersList.map(sc => {
-        const prob = Math.min(85, Math.round(((sc.goals || 0) / Math.max(1, (awayT.gf || 1.3) * 10)) * m.lambdaAway * 250));
-        return `
-          <div class="player-row">
-            <span class="name">${sc.name}<span class="team-tag">${match.away}</span></span>
-            <span class="stat">${prob}% marcar</span>
-          </div>
-        `;
-      }).join('');
-
       const placarCat = (cats['Placar Exato'] || []).slice(0, 6);
       const placarHtml = placarCat.length ? `
         <div class="market-section">
@@ -1577,7 +1666,6 @@
         </div>
       ` : '';
 
-      // Bloco de contexto
       const alertsHtml = alerts.length ? `
         <div class="market-section">
           <div class="market-title">⚠️ Alertas de contexto</div>
@@ -1586,7 +1674,6 @@
         </div>
       ` : '';
 
-      // Bloco de blend com mercado
       const blendHtml = m.blendInfo ? `
         <div class="market-section">
           <div class="market-title">📊 Blend modelo × mercado</div>
@@ -1598,12 +1685,16 @@
           </table>
           <div class="prob-note">Odds do mercado: Casa ${m.blendInfo.oddHome.toFixed(2)} · Empate ${m.blendInfo.oddDraw.toFixed(2)} · Fora ${m.blendInfo.oddAway.toFixed(2)}</div>
         </div>
-      ` : '';
+      ` : `
+        <div class="explain-box">
+          <strong>Odds de mercado indisponíveis</strong> para esta partida (API-Football não retornou odds). O app está usando estimativas do modelo como fallback.
+        </div>
+      `;
 
       aiContent.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <span style="font-weight:700;font-size:1.15rem;">${match.home} vs ${match.away}</span>
-          <span style="font-size:0.75rem;color:#9ab0d0;">⏱️ ${match.time}</span>
+          <span style="font-size:0.75rem;color:#8b9bb4;">⏱️ ${match.time}</span>
         </div>
         ${alertsHtml}
         ${blendHtml}
@@ -1662,12 +1753,6 @@
         ${renderCategory('Empate Anula', 'market-grid two')}
         ${renderCategory('Dupla Hipótese')}
         ${renderCategory('Primeiro a Marcar')}
-
-        <div class="market-section">
-          <div class="market-title">👤 Jogador a Marcar (3 por time)</div>
-          <div class="players-list">${homeScorersHtml}${awayScorersHtml}</div>
-        </div>
-
         ${renderCategory('Escanteios')}
         ${renderCategory('Cartões')}
         ${renderCategory('Ambas Marcam', 'market-grid two')}
@@ -1676,7 +1761,7 @@
         ${placarHtml}
 
         <div style="display:flex;flex-direction:column;align-items:center;margin:14px 0;">
-          <div class="confidence-badge">🤖 Confiança composta: <span style="color:#00e676;font-weight:800;">${confidence}%</span></div>
+          <div class="confidence-badge">🤖 Confiança composta: <span style="color:var(--accent);font-weight:800;">${confidence}%</span></div>
           <div class="conf-breakdown">Amostra ${conf.sampleFactor}% · Consistência ${conf.consistencyFactor}% · Fonte ${conf.sourceFactor}% · H2H ${conf.h2hFactor}%${alerts.length ? ' · Alertas -' + alerts.length * 5 + '%' : ''}</div>
         </div>
 
@@ -1704,7 +1789,6 @@
         <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
       `;
 
-      // Configurar abas
       const tabSafe = document.getElementById('tabSafe');
       const tabRisk = document.getElementById('tabRisk');
       const tabCal = document.getElementById('tabCal');
@@ -1765,7 +1849,13 @@
 
     async function init() {
       setupDatePicker();
+      // Começa com Brasil selecionado por padrão, mas campeonato vazio até o usuário escolher
+      currentCountry = COUNTRIES[0];
+      countrySelectorLabel.textContent = `${currentCountry.flag} ${currentCountry.name}`;
+      leagueSelectorBtn.disabled = false;
+
       await loadMatchesForDate(selectedDate);
+
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW falhou:', e));
       }
