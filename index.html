@@ -1,184 +1,552 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ApostaIA</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0a0f1a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ApostaIA">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-    body { background: #0a0f1a; color: #e9f1fc; min-height: 100vh; padding-bottom: 60px; }
-    :root {
-      --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25);
-      --text-secondary: #9ab0d0; --border-dim: #23304a;
-    }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-thumb { background: #2e3d5a; border-radius: 20px; }
-    .app-container { max-width: 480px; margin: 0 auto; width: 100%; padding: 0 12px; }
-    .app-header { display: flex; justify-content: center; align-items: center; padding: 18px 0 8px; }
-    .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
-    .logo span { color: var(--accent); text-shadow: 0 0 12px var(--accent-glow); }
-    .subtitle { font-size: 0.72rem; color: var(--text-secondary); display: block; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; text-align: center; }
-    .source-badge { display: inline-flex; align-items: center; gap: 6px; background: #16202f; border: 1px solid #2b3c5a; padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; color: #9ab0d0; margin-bottom: 12px; }
-    .source-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-    .chips-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px 0; white-space: nowrap; -webkit-overflow-scrolling: touch; }
-    .chip { background: #1b2539; border: 1px solid #2c3b58; padding: 8px 16px; border-radius: 40px; font-size: 0.85rem; font-weight: 500; color: #cbd5e6; display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0; }
-    .chip.active { background: var(--accent); border-color: var(--accent); color: #0a0f1a; font-weight: 700; box-shadow: 0 0 15px var(--accent-glow); }
-    .matches-list { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
-    .match-card { background: var(--bg-card); border-radius: 20px; padding: 14px 16px; border: 1px solid var(--border-dim); box-shadow: 0 6px 12px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px; }
-    .match-teams { display: flex; justify-content: space-between; align-items: center; }
-    .team-info { display: flex; align-items: center; gap: 10px; flex: 1; }
-    .team-info.away { justify-content: flex-end; }
-    .team-name { font-weight: 600; font-size: 1rem; }
-    .team-badge { width: 30px; height: 30px; background: #1e2a3f; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; border: 1px solid #33445f; }
-    .match-time { font-size: 0.8rem; color: var(--text-secondary); background: #0f1727; padding: 4px 12px; border-radius: 40px; font-weight: 500; }
-    .form-row { display: flex; justify-content: space-between; font-size: 0.72rem; color: #9ab0d0; }
-    .card-actions { display: flex; justify-content: center; }
-    .btn-analyze { background: #0f1b2c; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; padding: 10px 24px; border-radius: 50px; font-size: 0.9rem; cursor: pointer; width: 100%; transition: 0.2s; }
-    .btn-analyze:hover { background: var(--accent); color: #0a0f1a; box-shadow: 0 0 14px var(--accent-glow); }
-    .ai-analysis-panel { background: #0e1624; border-radius: 28px; padding: 20px; margin: 18px 0; border: 1px solid #2b3c5a; }
-    .analysing-bar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-    .progress-step { display: flex; align-items: center; gap: 10px; color: #b0c4de; font-size: 0.85rem; }
-    .progress-step.active { color: var(--accent); font-weight: 600; }
-    .progress-step.done { color: #7dd99b; }
-    .spinner { width: 18px; height: 18px; border: 2px solid #2b3c5a; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; flex-shrink: 0; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .market-section { margin-bottom: 18px; }
-    .market-title { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
-    .market-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .market-grid.two { grid-template-columns: repeat(2, 1fr); }
-    .market-cell { background: #1c263b; border-radius: 14px; padding: 10px 6px; text-align: center; border: 1px solid transparent; }
-    .market-cell.highlight { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
-    .market-cell .val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
-    .market-cell .lbl { font-size: 0.65rem; color: #b0c4de; margin-top: 2px; }
-    .market-cell .sub { font-size: 0.6rem; color: #7d8fa8; margin-top: 2px; }
-    .prob-note { font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin-top: 4px; }
-    .confidence-badge { background: #16202f; border-radius: 40px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
-    .suggested-bet { background: #0c1624; border-left: 4px solid var(--accent); padding: 16px 18px; border-radius: 20px; margin: 16px 0; }
-    .suggested-bet .label { font-size: 0.75rem; color: #9ab0d0; text-transform: uppercase; letter-spacing: 0.5px; }
-    .suggested-bet .market { font-size: 1.35rem; font-weight: 800; color: var(--accent); margin: 6px 0; }
-    .suggested-bet .meta { font-size: 0.85rem; color: #b0c4de; }
-    .btn-generate { background: var(--accent); border: none; color: #0a0f1a; font-weight: 700; padding: 14px; border-radius: 40px; width: 100%; font-size: 1rem; cursor: pointer; box-shadow: 0 0 15px var(--accent-glow); margin-top: 8px; }
-    .explain-box { background: #0d1727; border-radius: 16px; padding: 14px; margin: 14px 0; font-size: 0.78rem; color: #b0c4de; border: 1px solid #23304a; line-height: 1.5; }
-    .explain-box strong { color: var(--accent); }
-    .players-list { display: flex; flex-direction: column; gap: 6px; }
-    .player-row { background: #1a2638; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
-    .player-row .name { font-weight: 600; flex: 1; }
-    .player-row .team-tag { font-size: 0.65rem; color: #7d8fa8; margin-left: 6px; }
-    .player-row .stat { color: var(--accent); font-weight: 700; margin-left: 10px; }
-    .history-section { margin-top: 24px; border-top: 1px solid #253249; padding-top: 16px; }
-    .history-section h3 { margin-bottom: 12px; font-size: 0.95rem; color: #9ab0d0; }
-    .history-item { background: #101b2b; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; border-left: 3px solid var(--accent); }
-    .history-item .match { font-weight: 600; flex: 1; }
-    .history-item .suggestion { color: var(--accent); font-weight: 600; font-size: 0.8rem; }
-    .fixed-footer { position: fixed; bottom: 0; left: 0; right: 0; background: #0b111e; color: #7a8da8; text-align: center; padding: 8px 12px; font-size: 0.7rem; border-top: 1px solid #1d2a3f; z-index: 40; }
-    .hidden { display: none !important; }
-    .disclaimer-note { background: #0f1c2e; border: 1px solid #2b3c5a; border-radius: 14px; padding: 12px 14px; font-size: 0.72rem; color: #9ab0d0; margin: 12px 0; text-align: center; }
-    .disclaimer-note strong { color: var(--accent); }
-    .loader { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 30px; color: var(--text-secondary); font-size: 0.9rem; }
-  </style>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <title>ApostaIA</title>
+ <link rel="manifest" href="manifest.json">
+ <meta name="theme-color" content="#0a0f1a">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+ <meta name="apple-mobile-web-app-title" content="ApostaIA">
+ <style>
+   * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+   body { background: #0a0f1a; color: #e9f1fc; min-height: 100vh; padding-bottom: 60px; }
+   :root {
+     --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25);
+     --text-secondary: #9ab0d0; --border-dim: #23304a;
+   }
+   ::-webkit-scrollbar { width: 4px; height: 4px; }
+   ::-webkit-scrollbar-thumb { background: #2e3d5a; border-radius: 20px; }
+   .app-container { max-width: 480px; margin: 0 auto; width: 100%; padding: 0 12px; }
+   .app-header { display: flex; justify-content: center; align-items: center; padding: 18px 0 8px; }
+   .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+   .logo span { color: var(--accent); text-shadow: 0 0 12px var(--accent-glow); }
+   .subtitle { font-size: 0.72rem; color: var(--text-secondary); display: block; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; text-align: center; }
+   .source-badge { display: inline-flex; align-items: center; gap: 6px; background: #16202f; border: 1px solid #2b3c5a; padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; color: #9ab0d0; margin-bottom: 12px; }
+   .source-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+   .chips-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px 0; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+   .chip { background: #1b2539; border: 1px solid #2c3b58; padding: 8px 16px; border-radius: 40px; font-size: 0.85rem; font-weight: 500; color: #cbd5e6; display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0; }
+   .chip.active { background: var(--accent); border-color: var(--accent); color: #0a0f1a; font-weight: 700; box-shadow: 0 0 15px var(--accent-glow); }
+   .matches-list { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+   .match-card { background: var(--bg-card); border-radius: 20px; padding: 14px 16px; border: 1px solid var(--border-dim); box-shadow: 0 6px 12px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px; }
+   .match-teams { display: flex; justify-content: space-between; align-items: center; }
+   .team-info { display: flex; align-items: center; gap: 10px; flex: 1; }
+   .team-info.away { justify-content: flex-end; }
+   .team-name { font-weight: 600; font-size: 1rem; }
+   .team-badge { width: 30px; height: 30px; background: #1e2a3f; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; border: 1px solid #33445f; }
+   .match-time { font-size: 0.8rem; color: var(--text-secondary); background: #0f1727; padding: 4px 12px; border-radius: 40px; font-weight: 500; }
+   .form-row { display: flex; justify-content: space-between; font-size: 0.72rem; color: #9ab0d0; }
+   .card-actions { display: flex; justify-content: center; }
+   .btn-analyze { background: #0f1b2c; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; padding: 10px 24px; border-radius: 50px; font-size: 0.9rem; cursor: pointer; width: 100%; transition: 0.2s; }
+   .btn-analyze:hover { background: var(--accent); color: #0a0f1a; box-shadow: 0 0 14px var(--accent-glow); }
+   .ai-analysis-panel { background: #0e1624; border-radius: 28px; padding: 20px; margin: 18px 0; border: 1px solid #2b3c5a; }
+   .analysing-bar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+   .progress-step { display: flex; align-items: center; gap: 10px; color: #b0c4de; font-size: 0.85rem; }
+   .progress-step.active { color: var(--accent); font-weight: 600; }
+   .progress-step.done { color: #7dd99b; }
+   .spinner { width: 18px; height: 18px; border: 2px solid #2b3c5a; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; flex-shrink: 0; }
+   @keyframes spin { to { transform: rotate(360deg); } }
+   .market-section { margin-bottom: 18px; }
+   .market-title { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+   .market-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+   .market-grid.two { grid-template-columns: repeat(2, 1fr); }
+   .market-cell { background: #1c263b; border-radius: 14px; padding: 10px 6px; text-align: center; border: 1px solid transparent; }
+   .market-cell.highlight { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+   .market-cell .val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+   .market-cell .lbl { font-size: 0.65rem; color: #b0c4de; margin-top: 2px; }
+   .market-cell .sub { font-size: 0.6rem; color: #7d8fa8; margin-top: 2px; }
+   .prob-note { font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin-top: 4px; }
+   .confidence-badge { background: #16202f; border-radius: 40px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+   .suggested-bet { background: #0c1624; border-left: 4px solid var(--accent); padding: 16px 18px; border-radius: 20px; margin: 16px 0; }
+   .suggested-bet .label { font-size: 0.75rem; color: #9ab0d0; text-transform: uppercase; letter-spacing: 0.5px; }
+   .suggested-bet .market { font-size: 1.35rem; font-weight: 800; color: var(--accent); margin: 6px 0; }
+   .suggested-bet .meta { font-size: 0.85rem; color: #b0c4de; }
+   .btn-generate { background: var(--accent); border: none; color: #0a0f1a; font-weight: 700; padding: 14px; border-radius: 40px; width: 100%; font-size: 1rem; cursor: pointer; box-shadow: 0 0 15px var(--accent-glow); margin-top: 8px; }
+   .explain-box { background: #0d1727; border-radius: 16px; padding: 14px; margin: 14px 0; font-size: 0.78rem; color: #b0c4de; border: 1px solid #23304a; line-height: 1.5; }
+   .explain-box strong { color: var(--accent); }
+   .players-list { display: flex; flex-direction: column; gap: 6px; }
+   .player-row { background: #1a2638; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
+   .player-row .name { font-weight: 600; flex: 1; }
+   .player-row .team-tag { font-size: 0.65rem; color: #7d8fa8; margin-left: 6px; }
+   .player-row .stat { color: var(--accent); font-weight: 700; margin-left: 10px; }
+   .history-section { margin-top: 24px; border-top: 1px solid #253249; padding-top: 16px; }
+   .history-section h3 { margin-bottom: 12px; font-size: 0.95rem; color: #9ab0d0; }
+   .history-item { background: #101b2b; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; border-left: 3px solid var(--accent); }
+   .history-item .match { font-weight: 600; flex: 1; }
+   .history-item .suggestion { color: var(--accent); font-weight: 600; font-size: 0.8rem; }
+   .fixed-footer { position: fixed; bottom: 0; left: 0; right: 0; background: #0b111e; color: #7a8da8; text-align: center; padding: 8px 12px; font-size: 0.7rem; border-top: 1px solid #1d2a3f; z-index: 40; }
+   .hidden { display: none !important; }
+   .disclaimer-note { background: #0f1c2e; border: 1px solid #2b3c5a; border-radius: 14px; padding: 12px 14px; font-size: 0.72rem; color: #9ab0d0; margin: 12px 0; text-align: center; }
+   .disclaimer-note strong { color: var(--accent); }
+   .loader { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 30px; color: var(--text-secondary); font-size: 0.9rem; }
+ </style>
 </head>
 <body>
-  <div class="app-container">
-    <div class="app-header">
-      <div>
-        <div class="logo">Aposta<span>IA</span></div>
-        <span class="subtitle">Análise estatística · dados do Sofascore</span>
-      </div>
-    </div>
+ <div class="app-container">
+   <div class="app-header">
+     <div>
+       <div class="logo">Aposta<span>IA</span></div>
+       <span class="subtitle">Análise estatística · dados do Sofascore</span>
+     </div>
+   </div>
 
-    <div class="source-badge">
-      <span class="dot"></span>
-      <span id="sourceInfo">Carregando...</span>
-    </div>
+   <div class="source-badge">
+     <span class="dot"></span>
+     <span id="sourceInfo">Carregando...</span>
+   </div>
 
-    <div class="chips-scroll" id="chips"></div>
-    <div class="matches-list" id="matches"></div>
-    <div id="ai-panel" class="ai-analysis-panel hidden"><div id="ai-content"></div></div>
-    <div id="history-section" class="history-section hidden">
-      <h3>📋 Histórico</h3>
-      <div id="history-list"></div>
-    </div>
+   <div class="chips-scroll" id="chips"></div>
+   <div class="matches-list" id="matches"></div>
+   <div id="ai-panel" class="ai-analysis-panel hidden"><div id="ai-content"></div></div>
+   <div id="history-section" class="history-section hidden">
+     <h3>📋 Histórico</h3>
+     <div id="history-list"></div>
+   </div>
 
-    <div class="disclaimer-note">
-      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos jogos obtidas do <strong>Sofascore</strong>. Não constituem garantia de resultado.
-    </div>
-  </div>
+   <div class="disclaimer-note">
+     ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos jogos obtidas do <strong>Sofascore</strong>. Não constituem garantia de resultado.
+   </div>
+ </div>
 
-  <div class="fixed-footer">
-    Aposte com responsabilidade. Proibido para menores de 18 anos. As previsões são estatísticas, não garantias.
-  </div>
+ <div class="fixed-footer">
+   Aposte com responsabilidade. Proibido para menores de 18 anos. As previsões são estatísticas, não garantias.
+ </div>
 
-  <script>
-    // ============================================================
-    // DADOS DE FALLBACK (usados se o fetch do JSON falhar)
-    // ============================================================
-    const FALLBACK_DATA = {
-      "source": "Sofascore (cache local)",
-      "updated_at": "2025-01-15T10:00:00Z",
-      "leagues": [
-        { "id": "bra_a", "name": "Brasileirão Série A", "flag": "🇧🇷" },
-        { "id": "bra_b", "name": "Brasileirão Série B", "flag": "🇧🇷" },
-        { "id": "copa_br", "name": "Copa do Brasil", "flag": "🇧🇷" },
-        { "id": "libertadores", "name": "Copa Libertadores", "flag": "🌎" },
-        { "id": "champions", "name": "UEFA Champions League", "flag": "🇪🇺" },
-        { "id": "europa", "name": "UEFA Europa League", "flag": "🇪🇺" },
-        { "id": "premier", "name": "Premier League", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
-        { "id": "laliga", "name": "La Liga", "flag": "🇪🇸" },
-        { "id": "seriea", "name": "Serie A (Itália)", "flag": "🇮🇹" },
-        { "id": "bundesliga", "name": "Bundesliga", "flag": "🇩🇪" },
-        { "id": "ligue1", "name": "Ligue 1", "flag": "🇫🇷" },
-        { "id": "primeira", "name": "Primeira Liga", "flag": "🇵🇹" }
-      ],
-      "teams": {
-        "Flamengo": { "gf": 2.1, "ga": 0.9, "pts5": 12, "homeBoost": 1.28, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Pedro", "goals": 8 }, "topAssister": { "name": "Arrascaeta", "assists": 5 } },
-        "Palmeiras": { "gf": 1.8, "ga": 0.8, "pts5": 11, "homeBoost": 1.30, "form": "V E V V D", "cornersFor": 6.2, "cornersAgainst": 4.5, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Flaco López", "goals": 7 }, "topAssister": { "name": "Raphael Veiga", "assists": 4 } },
-        "São Paulo": { "gf": 1.4, "ga": 1.3, "pts5": 7, "homeBoost": 1.15, "form": "E D V E V", "cornersFor": 5.4, "cornersAgainst": 5.0, "yellows": 2.5, "reds": 0.2, "topScorer": { "name": "Calleri", "goals": 5 }, "topAssister": { "name": "Luciano", "assists": 3 } },
-        "Corinthians": { "gf": 1.2, "ga": 1.4, "pts5": 6, "homeBoost": 1.10, "form": "D E D V E", "cornersFor": 5.0, "cornersAgainst": 5.5, "yellows": 2.8, "reds": 0.25, "topScorer": { "name": "Yuri Alberto", "goals": 4 }, "topAssister": { "name": "Rodrigo Garro", "assists": 3 } },
-        "Fluminense": { "gf": 1.5, "ga": 1.3, "pts5": 8, "homeBoost": 1.18, "form": "V D E V D", "cornersFor": 5.6, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Cano", "goals": 5 }, "topAssister": { "name": "Ganso", "assists": 4 } },
-        "Botafogo": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V V E D V", "cornersFor": 6.0, "cornersAgainst": 4.6, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Igor Jesus", "goals": 6 }, "topAssister": { "name": "Luiz Henrique", "assists": 4 } },
-        "Grêmio": { "gf": 1.4, "ga": 1.4, "pts5": 7, "homeBoost": 1.15, "form": "E V D E V", "cornersFor": 5.2, "cornersAgainst": 5.1, "yellows": 2.6, "reds": 0.15, "topScorer": { "name": "Soteldo", "goals": 4 }, "topAssister": { "name": "Cristaldo", "assists": 3 } },
-        "Internacional": { "gf": 1.5, "ga": 1.2, "pts5": 9, "homeBoost": 1.20, "form": "V E V D E", "cornersFor": 5.8, "cornersAgainst": 4.7, "yellows": 2.3, "reds": 0.1, "topScorer": { "name": "Valencia", "goals": 5 }, "topAssister": { "name": "Alan Patrick", "assists": 4 } },
-        "Atlético-MG": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V V D V E", "cornersFor": 6.1, "cornersAgainst": 4.9, "yellows": 2.5, "reds": 0.2, "topScorer": { "name": "Hulk", "goals": 6 }, "topAssister": { "name": "Scarpa", "assists": 4 } },
-        "Cruzeiro": { "gf": 1.3, "ga": 1.5, "pts5": 6, "homeBoost": 1.12, "form": "D E V D E", "cornersFor": 4.9, "cornersAgainst": 5.6, "yellows": 2.7, "reds": 0.15, "topScorer": { "name": "Kaio Jorge", "goals": 4 }, "topAssister": { "name": "Matheus Pereira", "assists": 3 } },
-        "Bahia": { "gf": 1.4, "ga": 1.4, "pts5": 7, "homeBoost": 1.15, "form": "E V E D V", "cornersFor": 5.3, "cornersAgainst": 5.0, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Everaldo", "goals": 4 }, "topAssister": { "name": "Cauly", "assists": 3 } },
-        "Fortaleza": { "gf": 1.2, "ga": 1.5, "pts5": 5, "homeBoost": 1.10, "form": "D D E V D", "cornersFor": 4.8, "cornersAgainst": 5.8, "yellows": 2.9, "reds": 0.2, "topScorer": { "name": "Lucero", "goals": 3 }, "topAssister": { "name": "Pochettino", "assists": 2 } },
-        "Athletico-PR": { "gf": 1.3, "ga": 1.4, "pts5": 6, "homeBoost": 1.12, "form": "E D V E D", "cornersFor": 5.1, "cornersAgainst": 5.3, "yellows": 2.6, "reds": 0.15, "topScorer": { "name": "Pablo", "goals": 3 }, "topAssister": { "name": "Zapelli", "assists": 2 } },
-        "Vasco": { "gf": 1.1, "ga": 1.6, "pts5": 4, "homeBoost": 1.08, "form": "D E D D V", "cornersFor": 4.5, "cornersAgainst": 6.0, "yellows": 3.0, "reds": 0.3, "topScorer": { "name": "Vegetti", "goals": 4 }, "topAssister": { "name": "Payet", "assists": 2 } },
-        "Manchester City": { "gf": 2.2, "ga": 0.8, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 7.5, "cornersAgainst": 3.8, "yellows": 1.8, "reds": 0.05, "topScorer": { "name": "Haaland", "goals": 12 }, "topAssister": { "name": "De Bruyne", "assists": 6 } },
-        "Arsenal": { "gf": 1.9, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V E V V D", "cornersFor": 6.8, "cornersAgainst": 4.0, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Saka", "goals": 8 }, "topAssister": { "name": "Ødegaard", "assists": 5 } },
-        "Liverpool": { "gf": 2.0, "ga": 1.1, "pts5": 12, "homeBoost": 1.27, "form": "V V E V V", "cornersFor": 7.0, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Salah", "goals": 10 }, "topAssister": { "name": "Trent", "assists": 5 } },
-        "Chelsea": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.9, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.15, "topScorer": { "name": "Palmer", "goals": 7 }, "topAssister": { "name": "Enzo", "assists": 3 } },
-        "Real Madrid": { "gf": 2.1, "ga": 0.9, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 6.5, "cornersAgainst": 4.3, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Mbappé", "goals": 10 }, "topAssister": { "name": "Vinicius", "assists": 5 } },
-        "Barcelona": { "gf": 1.9, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V D V", "cornersFor": 6.2, "cornersAgainst": 4.6, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Lewandowski", "goals": 9 }, "topAssister": { "name": "Lamine Yamal", "assists": 5 } },
-        "Atlético Madrid": { "gf": 1.5, "ga": 1.0, "pts5": 9, "homeBoost": 1.20, "form": "V D V E V", "cornersFor": 5.5, "cornersAgainst": 4.8, "yellows": 2.6, "reds": 0.2, "topScorer": { "name": "Griezmann", "goals": 6 }, "topAssister": { "name": "Llorente", "assists": 3 } },
-        "Inter": { "gf": 1.8, "ga": 0.9, "pts5": 12, "homeBoost": 1.25, "form": "V V E V V", "cornersFor": 6.0, "cornersAgainst": 4.5, "yellows": 2.3, "reds": 0.1, "topScorer": { "name": "Lautaro", "goals": 8 }, "topAssister": { "name": "Barella", "assists": 4 } },
-        "Milan": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.7, "cornersAgainst": 4.9, "yellows": 2.5, "reds": 0.15, "topScorer": { "name": "Leão", "goals": 6 }, "topAssister": { "name": "Pulisic", "assists": 4 } },
-        "Juventus": { "gf": 1.5, "ga": 1.1, "pts5": 9, "homeBoost": 1.20, "form": "V E V D V", "cornersFor": 5.5, "cornersAgainst": 4.7, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Vlahović", "goals": 6 }, "topAssister": { "name": "Koopmeiners", "assists": 3 } },
-        "Bayern": { "gf": 2.1, "ga": 1.1, "pts5": 12, "homeBoost": 1.28, "form": "V V V E V", "cornersFor": 7.2, "cornersAgainst": 4.0, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Kane", "goals": 12 }, "topAssister": { "name": "Musiala", "assists": 5 } },
-        "Dortmund": { "gf": 1.7, "ga": 1.3, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 6.0, "cornersAgainst": 4.8, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Guirassy", "goals": 7 }, "topAssister": { "name": "Brandt", "assists": 4 } },
-        "PSG": { "gf": 2.0, "ga": 1.0, "pts5": 12, "homeBoost": 1.27, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Dembélé", "goals": 8 }, "topAssister": { "name": "Barcola", "assists": 5 } },
-        "Marseille": { "gf": 1.4, "ga": 1.3, "pts5": 6, "homeBoost": 1.12, "form": "D E V D E", "cornersFor": 5.2, "cornersAgainst": 5.3, "yellows": 2.7, "reds": 0.2, "topScorer": { "name": "Greenwood", "goals": 5 }, "topAssister": { "name": "Rongier", "assists": 3 } },
-        "Benfica": { "gf": 1.7, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V V D", "cornersFor": 6.0, "cornersAgainst": 4.6, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Pavlidis", "goals": 6 }, "topAssister": { "name": "Di María", "assists": 4 } },
-        "Porto": { "gf": 1.6, "ga": 1.2, "pts5": 9, "homeBoost": 1.20, "form": "V D V E V", "cornersFor": 5.7, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.15, "topScorer": { "name": "Galeno", "goals": 5 }, "topAssister": { "name": "Pepê", "assists": 4 } },
-        "Sporting": { "gf": 1.8, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V V E V V", "cornersFor": 6.2, "cornersAgainst": 4.4, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Gyökeres", "goals": 9 }, "topAssister": { "name": "Trincão", "assists": 4 } },
-        "Boca Juniors": { "gf": 1.4, "ga": 1.2, "pts5": 8, "homeBoost": 1.20, "form": "E V D V E", "cornersFor": 5.3, "cornersAgainst": 5.0, "yellows": 3.0, "reds": 0.25, "topScorer": { "name": "Cavani", "goals": 4 }, "topAssister": { "name": "Advíncula", "assists": 2 } },
-        "River Plate": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V V D", "cornersFor": 5.8, "cornersAgainst": 4.7, "yellows": 2.8, "reds": 0.2, "topScorer": { "name": "Borja", "goals": 5 }, "topAssister": { "name": "Solari", "assists": 3 } }
-      },
-      "matches": {
-        "bra_a": [
-          { "home": "Flamengo", "away": "Palmeiras", "time": "16:00" },
-          { "home": "São Paulo", "away": "Corinthians", "time": "18:30" },
-          { "home": "Fluminense", "away": "Botafogo", "time": "20:00" },
-          { "home": "Grêmio", "away": "Internacional", "time": "21:30" }
-        ],
-        "bra_b": [
-          { "home": "Cruzeiro", "away": "Bahia", "time": "19:00" },
-          { "home": "Fortaleza", "away": "Athletico-PR", "time": "21:00" }
-        ],
-        "copa_br": [
-          { "home": 
+ <script>
+   // ============================================================
+   // DADOS DE FALLBACK (usados se o fetch do JSON falhar)
+   // ============================================================
+   const FALLBACK_DATA = {
+     "source": "Sofascore (cache local)",
+     "updated_at": "2025-01-15T10:00:00Z",
+     "leagues": [
+       { "id": "bra_a", "name": "Brasileirão Série A", "flag": "🇧🇷" },
+       { "id": "bra_b", "name": "Brasileirão Série B", "flag": "🇧🇷" },
+       { "id": "copa_br", "name": "Copa do Brasil", "flag": "🇧🇷" },
+       { "id": "libertadores", "name": "Copa Libertadores", "flag": "🌎" },
+       { "id": "champions", "name": "UEFA Champions League", "flag": "🇪🇺" },
+       { "id": "europa", "name": "UEFA Europa League", "flag": "🇪🇺" },
+       { "id": "premier", "name": "Premier League", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
+       { "id": "laliga", "name": "La Liga", "flag": "🇪🇸" },
+       { "id": "seriea", "name": "Serie A (Itália)", "flag": "🇮🇹" },
+       { "id": "bundesliga", "name": "Bundesliga", "flag": "🇩🇪" },
+       { "id": "ligue1", "name": "Ligue 1", "flag": "🇫🇷" },
+       { "id": "primeira", "name": "Primeira Liga", "flag": "🇵🇹" }
+     ],
+     "teams": {
+       "Flamengo": { "gf": 2.1, "ga": 0.9, "pts5": 12, "homeBoost": 1.28, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Pedro", "goals": 8 }, "topAssister": { "name": "Arrascaeta", "assists": 5 } },
+       "Palmeiras": { "gf": 1.8, "ga": 0.8, "pts5": 11, "homeBoost": 1.30, "form": "V E V V D", "cornersFor": 6.2, "cornersAgainst": 4.5, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Flaco López", "goals": 7 }, "topAssister": { "name": "Raphael Veiga", "assists": 4 } },
+       "São Paulo": { "gf": 1.4, "ga": 1.3, "pts5": 7, "homeBoost": 1.15, "form": "E D V E V", "cornersFor": 5.4, "cornersAgainst": 5.0, "yellows": 2.5, "reds": 0.2, "topScorer": { "name": "Calleri", "goals": 5 }, "topAssister": { "name": "Luciano", "assists": 3 } },
+       "Corinthians": { "gf": 1.2, "ga": 1.4, "pts5": 6, "homeBoost": 1.10, "form": "D E D V E", "cornersFor": 5.0, "cornersAgainst": 5.5, "yellows": 2.8, "reds": 0.25, "topScorer": { "name": "Yuri Alberto", "goals": 4 }, "topAssister": { "name": "Rodrigo Garro", "assists": 3 } },
+       "Fluminense": { "gf": 1.5, "ga": 1.3, "pts5": 8, "homeBoost": 1.18, "form": "V D E V D", "cornersFor": 5.6, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Cano", "goals": 5 }, "topAssister": { "name": "Ganso", "assists": 4 } },
+       "Botafogo": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V V E D V", "cornersFor": 6.0, "cornersAgainst": 4.6, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Igor Jesus", "goals": 6 }, "topAssister": { "name": "Luiz Henrique", "assists": 4 } },
+       "Grêmio": { "gf": 1.4, "ga": 1.4, "pts5": 7, "homeBoost": 1.15, "form": "E V D E V", "cornersFor": 5.2, "cornersAgainst": 5.1, "yellows": 2.6, "reds": 0.15, "topScorer": { "name": "Soteldo", "goals": 4 }, "topAssister": { "name": "Cristaldo", "assists": 3 } },
+       "Internacional": { "gf": 1.5, "ga": 1.2, "pts5": 9, "homeBoost": 1.20, "form": "V E V D E", "cornersFor": 5.8, "cornersAgainst": 4.7, "yellows": 2.3, "reds": 0.1, "topScorer": { "name": "Valencia", "goals": 5 }, "topAssister": { "name": "Alan Patrick", "assists": 4 } },
+       "Atlético-MG": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V V D V E", "cornersFor": 6.1, "cornersAgainst": 4.9, "yellows": 2.5, "reds": 0.2, "topScorer": { "name": "Hulk", "goals": 6 }, "topAssister": { "name": "Scarpa", "assists": 4 } },
+       "Cruzeiro": { "gf": 1.3, "ga": 1.5, "pts5": 6, "homeBoost": 1.12, "form": "D E V D E", "cornersFor": 4.9, "cornersAgainst": 5.6, "yellows": 2.7, "reds": 0.15, "topScorer": { "name": "Kaio Jorge", "goals": 4 }, "topAssister": { "name": "Matheus Pereira", "assists": 3 } },
+       "Bahia": { "gf": 1.4, "ga": 1.4, "pts5": 7, "homeBoost": 1.15, "form": "E V E D V", "cornersFor": 5.3, "cornersAgainst": 5.0, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Everaldo", "goals": 4 }, "topAssister": { "name": "Cauly", "assists": 3 } },
+       "Fortaleza": { "gf": 1.2, "ga": 1.5, "pts5": 5, "homeBoost": 1.10, "form": "D D E V D", "cornersFor": 4.8, "cornersAgainst": 5.8, "yellows": 2.9, "reds": 0.2, "topScorer": { "name": "Lucero", "goals": 3 }, "topAssister": { "name": "Pochettino", "assists": 2 } },
+       "Athletico-PR": { "gf": 1.3, "ga": 1.4, "pts5": 6, "homeBoost": 1.12, "form": "E D V E D", "cornersFor": 5.1, "cornersAgainst": 5.3, "yellows": 2.6, "reds": 0.15, "topScorer": { "name": "Pablo", "goals": 3 }, "topAssister": { "name": "Zapelli", "assists": 2 } },
+       "Vasco": { "gf": 1.1, "ga": 1.6, "pts5": 4, "homeBoost": 1.08, "form": "D E D D V", "cornersFor": 4.5, "cornersAgainst": 6.0, "yellows": 3.0, "reds": 0.3, "topScorer": { "name": "Vegetti", "goals": 4 }, "topAssister": { "name": "Payet", "assists": 2 } },
+       "Manchester City": { "gf": 2.2, "ga": 0.8, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 7.5, "cornersAgainst": 3.8, "yellows": 1.8, "reds": 0.05, "topScorer": { "name": "Haaland", "goals": 12 }, "topAssister": { "name": "De Bruyne", "assists": 6 } },
+       "Arsenal": { "gf": 1.9, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V E V V D", "cornersFor": 6.8, "cornersAgainst": 4.0, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Saka", "goals": 8 }, "topAssister": { "name": "Ødegaard", "assists": 5 } },
+       "Liverpool": { "gf": 2.0, "ga": 1.1, "pts5": 12, "homeBoost": 1.27, "form": "V V E V V", "cornersFor": 7.0, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Salah", "goals": 10 }, "topAssister": { "name": "Trent", "assists": 5 } },
+       "Chelsea": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.9, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.15, "topScorer": { "name": "Palmer", "goals": 7 }, "topAssister": { "name": "Enzo", "assists": 3 } },
+       "Real Madrid": { "gf": 2.1, "ga": 0.9, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 6.5, "cornersAgainst": 4.3, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Mbappé", "goals": 10 }, "topAssister": { "name": "Vinicius", "assists": 5 } },
+       "Barcelona": { "gf": 1.9, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V D V", "cornersFor": 6.2, "cornersAgainst": 4.6, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Lewandowski", "goals": 9 }, "topAssister": { "name": "Lamine Yamal", "assists": 5 } },
+       "Atlético Madrid": { "gf": 1.5, "ga": 1.0, "pts5": 9, "homeBoost": 1.20, "form": "V D V E V", "cornersFor": 5.5, "cornersAgainst": 4.8, "yellows": 2.6, "reds": 0.2, "topScorer": { "name": "Griezmann", "goals": 6 }, "topAssister": { "name": "Llorente", "assists": 3 } },
+       "Inter": { "gf": 1.8, "ga": 0.9, "pts5": 12, "homeBoost": 1.25, "form": "V V E V V", "cornersFor": 6.0, "cornersAgainst": 4.5, "yellows": 2.3, "reds": 0.1, "topScorer": { "name": "Lautaro", "goals": 8 }, "topAssister": { "name": "Barella", "assists": 4 } },
+       "Milan": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.7, "cornersAgainst": 4.9, "yellows": 2.5, "reds": 0.15, "topScorer": { "name": "Leão", "goals": 6 }, "topAssister": { "name": "Pulisic", "assists": 4 } },
+       "Juventus": { "gf": 1.5, "ga": 1.1, "pts5": 9, "homeBoost": 1.20, "form": "V E V D V", "cornersFor": 5.5, "cornersAgainst": 4.7, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Vlahović", "goals": 6 }, "topAssister": { "name": "Koopmeiners", "assists": 3 } },
+       "Bayern": { "gf": 2.1, "ga": 1.1, "pts5": 12, "homeBoost": 1.28, "form": "V V V E V", "cornersFor": 7.2, "cornersAgainst": 4.0, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Kane", "goals": 12 }, "topAssister": { "name": "Musiala", "assists": 5 } },
+       "Dortmund": { "gf": 1.7, "ga": 1.3, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 6.0, "cornersAgainst": 4.8, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Guirassy", "goals": 7 }, "topAssister": { "name": "Brandt", "assists": 4 } },
+       "PSG": { "gf": 2.0, "ga": 1.0, "pts5": 12, "homeBoost": 1.27, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Dembélé", "goals": 8 }, "topAssister": { "name": "Barcola", "assists": 5 } },
+       "Marseille": { "gf": 1.4, "ga": 1.3, "pts5": 6, "homeBoost": 1.12, "form": "D E V D E", "cornersFor": 5.2, "cornersAgainst": 5.3, "yellows": 2.7, "reds": 0.2, "topScorer": { "name": "Greenwood", "goals": 5 }, "topAssister": { "name": "Rongier", "assists": 3 } },
+       "Benfica": { "gf": 1.7, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V V D", "cornersFor": 6.0, "cornersAgainst": 4.6, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Pavlidis", "goals": 6 }, "topAssister": { "name": "Di María", "assists": 4 } },
+       "Porto": { "gf": 1.6, "ga": 1.2, "pts5": 9, "homeBoost": 1.20, "form": "V D V E V", "cornersFor": 5.7, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.15, "topScorer": { "name": "Galeno", "goals": 5 }, "topAssister": { "name": "Pepê", "assists": 4 } },
+       "Sporting": { "gf": 1.8, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V V E V V", "cornersFor": 6.2, "cornersAgainst": 4.4, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Gyökeres", "goals": 9 }, "topAssister": { "name": "Trincão", "assists": 4 } },
+       "Boca Juniors": { "gf": 1.4, "ga": 1.2, "pts5": 8, "homeBoost": 1.20, "form": "E V D V E", "cornersFor": 5.3, "cornersAgainst": 5.0, "yellows": 3.0, "reds": 0.25, "topScorer": { "name": "Cavani", "goals": 4 }, "topAssister": { "name": "Advíncula", "assists": 2 } },
+       "River Plate": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V V D", "cornersFor": 5.8, "cornersAgainst": 4.7, "yellows": 2.8, "reds": 0.2, "topScorer": { "name": "Borja", "goals": 5 }, "topAssister": { "name": "Solari", "assists": 3 } }
+     },
+     "matches": {
+       "bra_a": [
+         { "home": "Flamengo", "away": "Palmeiras", "time": "16:00" },
+         { "home": "São Paulo", "away": "Corinthians", "time": "18:30" },
+         { "home": "Fluminense", "away": "Botafogo", "time": "20:00" },
+         { "home": "Grêmio", "away": "Internacional", "time": "21:30" }
+       ],
+       "bra_b": [
+         { "home": "Cruzeiro", "away": "Bahia", "time": "19:00" },
+         { "home": "Fortaleza", "away": "Athletico-PR", "time": "21:00" }
+       ],
+       "copa_br": [
+         { "home": "Vasco", "away": "Flamengo", "time": "20:30" },
+         { "home": "Athletico-PR", "away": "Palmeiras", "time": "19:00" }
+       ],
+       "libertadores": [
+         { "home": "Boca Juniors", "away": "River Plate", "time": "21:00" },
+         { "home": "Flamengo", "away": "Palmeiras", "time": "19:00" }
+       ],
+       "champions": [
+         { "home": "Manchester City", "away": "Real Madrid", "time": "16:00" },
+         { "home": "Bayern", "away": "PSG", "time": "18:30" }
+       ],
+       "europa": [
+         { "home": "Liverpool", "away": "Arsenal", "time": "17:00" },
+         { "home": "Milan", "away": "Benfica", "time": "19:45" }
+       ],
+       "premier": [
+         { "home": "Arsenal", "away": "Chelsea", "time": "15:00" },
+         { "home": "Liverpool", "away": "Manchester City", "time": "18:00" }
+       ],
+       "laliga": [
+         { "home": "Real Madrid", "away": "Barcelona", "time": "16:00" },
+         { "home": "Atlético Madrid", "away": "Real Madrid", "time": "20:00" }
+       ],
+       "seriea": [
+         { "home": "Inter", "away": "Juventus", "time": "15:30" },
+         { "home": "Milan", "away": "Inter", "time": "18:45" }
+       ],
+       "bundesliga": [
+         { "home": "Bayern", "away": "Dortmund", "time": "14:30" },
+         { "home": "Dortmund", "away": "Bayern", "time": "17:30" }
+       ],
+       "ligue1": [
+         { "home": "PSG", "away": "Marseille", "time": "16:00" },
+         { "home": "Marseille", "away": "PSG", "time": "19:00" }
+       ],
+       "primeira": [
+         { "home": "Benfica", "away": "Porto", "time": "17:15" },
+         { "home": "Sporting", "away": "Benfica", "time": "20:30" }
+       ]
+     }
+   };
+
+   // ============================================================
+   // MOTOR DE PROBABILIDADES
+   // ============================================================
+   function factorial(n) { if (n <= 1) return 1; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
+   function poisson(k, lambda) { if (lambda <= 0) return k === 0 ? 1 : 0; return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k); }
+   function poissonAtLeast(k, lambda) { let s = 0; for (let i = k; i <= 15; i++) s += poisson(i, lambda); return s; }
+
+   function calculateAllMarkets(homeTeam, awayTeam, teamsDB) {
+     const home = teamsDB[homeTeam] || {};
+     const away = teamsDB[awayTeam] || {};
+     const homeAttack = (home.gf || 1.3) * (1 + (home.pts5 || 7) / 15) * (home.homeBoost || 1.15);
+     const awayAttack = (away.gf || 1.3) * (1 + (away.pts5 || 7) / 15) * (2 - (away.homeBoost || 1.15));
+     const homeDefense = (home.ga || 1.3) * (1 - (home.pts5 || 7) / 25);
+     const awayDefense = (away.ga || 1.3) * (1 - (away.pts5 || 7) / 25);
+     const lambdaHome = Math.max(0.2, homeAttack * (1.1 - awayDefense / 3.5));
+     const lambdaAway = Math.max(0.2, awayAttack * (1.1 - homeDefense / 3.5));
+     const lambdaTotal = lambdaHome + lambdaAway;
+
+     let probHomeWin = 0, probDraw = 0, probAwayWin = 0;
+     for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) {
+       const p = poisson(h, lambdaHome) * poisson(a, lambdaAway);
+       if (h > a) probHomeWin += p; else if (h === a) probDraw += p; else probAwayWin += p;
+     }
+     const total1 = probHomeWin + probDraw + probAwayWin;
+     probHomeWin /= total1; probDraw /= total1; probAwayWin /= total1;
+
+     const over15 = poissonAtLeast(2, lambdaTotal);
+     const over25 = poissonAtLeast(3, lambdaTotal);
+     const over35 = poissonAtLeast(4, lambdaTotal);
+     const under25 = 1 - over25;
+
+     const lambda1H = lambdaTotal * 0.45;
+     const lambda2H = lambdaTotal * 0.55;
+     const over05_1H = poissonAtLeast(1, lambda1H);
+     const over15_1H = poissonAtLeast(2, lambda1H);
+     const under05_1H = 1 - over05_1H;
+     const over05_2H = poissonAtLeast(1, lambda2H);
+     const over15_2H = poissonAtLeast(2, lambda2H);
+     const under05_2H = 1 - over05_2H;
+
+     const cornersForHome = (home.cornersFor || 5.5) * (home.homeBoost || 1.15);
+     const cornersForAway = (away.cornersFor || 5.5) * (2 - (away.homeBoost || 1.15));
+     const lambdaCorners = (cornersForHome + cornersForAway + (home.cornersAgainst || 5) + (away.cornersAgainst || 5)) / 2;
+     const over85Corners = poissonAtLeast(9, lambdaCorners);
+     const over95Corners = poissonAtLeast(10, lambdaCorners);
+     const over105Corners = poissonAtLeast(11, lambdaCorners);
+
+     const lambdaYellows = (home.yellows || 2.4) + (away.yellows || 2.4);
+     const over25Cards = poissonAtLeast(3, lambdaYellows);
+     const over35Cards = poissonAtLeast(4, lambdaYellows);
+     const over45Cards = poissonAtLeast(5, lambdaYellows);
+
+     const pHomeScores = 1 - poisson(0, lambdaHome);
+     const pAwayScores = 1 - poisson(0, lambdaAway);
+     const btts = pHomeScores * pAwayScores;
+
+     const homeTopScorer = home.topScorer || { name: '—', goals: 0 };
+     const awayTopScorer = away.topScorer || { name: '—', goals: 0 };
+     const homeTopAssister = home.topAssister || { name: '—', assists: 0 };
+     const awayTopAssister = away.topAssister || { name: '—', assists: 0 };
+     const homeScorerProb = Math.min(0.85, (homeTopScorer.goals || 0) / Math.max(1, (home.gf || 1.3) * 5) * lambdaHome * 2.5);
+     const awayScorerProb = Math.min(0.85, (awayTopScorer.goals || 0) / Math.max(1, (away.gf || 1.3) * 5) * lambdaAway * 2.5);
+
+     const markets = [
+       { id: '1x2_home', category: 'Resultado', label: 'Vitória Casa', prob: probHomeWin, odd: 1.50 + (1 - probHomeWin) * 2.0 },
+       { id: '1x2_draw', category: 'Resultado', label: 'Empate', prob: probDraw, odd: 2.20 + (1 - probDraw) * 2.5 },
+       { id: '1x2_away', category: 'Resultado', label: 'Vitória Fora', prob: probAwayWin, odd: 1.80 + (1 - probAwayWin) * 2.2 },
+       { id: 'over15', category: 'Total de Gols', label: 'Mais de 1.5 gols', prob: over15, odd: 1.25 + (1 - over15) * 1.5 },
+       { id: 'over25', category: 'Total de Gols', label: 'Mais de 2.5 gols', prob: over25, odd: 1.65 + (1 - over25) * 1.8 },
+       { id: 'over35', category: 'Total de Gols', label: 'Mais de 3.5 gols', prob: over35, odd: 2.40 + (1 - over35) * 2.0 },
+       { id: 'under25', category: 'Total de Gols', label: 'Menos de 2.5 gols', prob: under25, odd: 1.65 + (1 - under25) * 1.8 },
+       { id: 'over05_1H', category: 'Gols 1º Tempo', label: 'Mais de 0.5 gol no 1ºT', prob: over05_1H, odd: 1.40 + (1 - over05_1H) * 1.6 },
+       { id: 'over15_1H', category: 'Gols 1º Tempo', label: 'Mais de 1.5 gols no 1ºT', prob: over15_1H, odd: 2.10 + (1 - over15_1H) * 2.0 },
+       { id: 'under05_1H', category: 'Gols 1º Tempo', label: 'Menos de 0.5 gol no 1ºT', prob: under05_1H, odd: 2.30 + (1 - under05_1H) * 2.0 },
+       { id: 'over05_2H', category: 'Gols 2º Tempo', label: 'Mais de 0.5 gol no 2ºT', prob: over05_2H, odd: 1.35 + (1 - over05_2H) * 1.6 },
+       { id: 'over15_2H', category: 'Gols 2º Tempo', label: 'Mais de 1.5 gols no 2ºT', prob: over15_2H, odd: 2.00 + (1 - over15_2H) * 2.0 },
+       { id: 'under05_2H', category: 'Gols 2º Tempo', label: 'Menos de 0.5 gol no 2ºT', prob: under05_2H, odd: 2.40 + (1 - under05_2H) * 2.0 },
+       { id: 'over85_corners', category: 'Escanteios', label: 'Mais de 8.5 escanteios', prob: over85Corners, odd: 1.60 + (1 - over85Corners) * 1.8 },
+       { id: 'over95_corners', category: 'Escanteios', label: 'Mais de 9.5 escanteios', prob: over95Corners, odd: 1.80 + (1 - over95Corners) * 2.0 },
+       { id: 'over105_corners', category: 'Escanteios', label: 'Mais de 10.5 escanteios', prob: over105Corners, odd: 2.10 + (1 - over105Corners) * 2.0 },
+       { id: 'over25_cards', category: 'Cartões', label: 'Mais de 2.5 cartões', prob: over25Cards, odd: 1.55 + (1 - over25Cards) * 1.7 },
+       { id: 'over35_cards', category: 'Cartões', label: 'Mais de 3.5 cartões', prob: over35Cards, odd: 1.85 + (1 - over35Cards) * 1.9 },
+       { id: 'over45_cards', category: 'Cartões', label: 'Mais de 4.5 cartões', prob: over45Cards, odd: 2.30 + (1 - over45Cards) * 2.0 },
+       { id: 'btts_yes', category: 'Ambas Marcam', label: 'Ambas marcam: Sim', prob: btts, odd: 1.70 + (1 - btts) * 1.8 },
+       { id: 'btts_no', category: 'Ambas Marcam', label: 'Ambas marcam: Não', prob: 1 - btts, odd: 1.70 + (1 - (1 - btts)) * 1.8 }
+     ];
+     markets.forEach(m => { m.odd = Math.round(m.odd * 100) / 100; });
+     const bestMarket = markets.reduce((a, b) => a.prob > b.prob ? a : b);
+     const confidence = Math.round(50 + bestMarket.prob * 45);
+
+     return {
+       lambdaHome: Math.round(lambdaHome * 100) / 100, lambdaAway: Math.round(lambdaAway * 100) / 100,
+       lambdaTotal: Math.round(lambdaTotal * 100) / 100, lambda1H: Math.round(lambda1H * 100) / 100,
+       lambda2H: Math.round(lambda2H * 100) / 100, lambdaCorners: Math.round(lambdaCorners * 100) / 100,
+       lambdaYellows: Math.round(lambdaYellows * 100) / 100,
+       homeWin: Math.round(probHomeWin * 100), draw: Math.round(probDraw * 100), awayWin: Math.round(probAwayWin * 100),
+       markets, bestMarket, confidence,
+       homeForm: home.pts5 || 7, awayForm: away.pts5 || 7,
+       players: { homeTopScorer, awayTopScorer, homeTopAssister, awayTopAssister, homeScorerProb: Math.round(homeScorerProb * 100), awayScorerProb: Math.round(awayScorerProb * 100) },
+       stats: { cornersForHome: Math.round(cornersForHome * 10) / 10, cornersForAway: Math.round(cornersForAway * 10) / 10, yellowsHome: home.yellows || 2.4, yellowsAway: away.yellows || 2.4, btts: Math.round(btts * 100) }
+     };
+   }
+
+   // ============================================================
+   // ESTADO
+   // ============================================================
+   let currentLeague = 'bra_a';
+   let history = [];
+   let data = null;
+   const chipsEl = document.getElementById('chips');
+   const matchesEl = document.getElementById('matches');
+   const aiPanel = document.getElementById('ai-panel');
+   const aiContent = document.getElementById('ai-content');
+   const historySection = document.getElementById('history-section');
+   const historyList = document.getElementById('history-list');
+   const sourceInfo = document.getElementById('sourceInfo');
+
+   async function loadData() {
+     try {
+       const res = await fetch('data/sofascore.json?t=' + Date.now(), { cache: 'no-store' });
+       if (!res.ok) throw new Error('HTTP ' + res.status);
+       const json = await res.json();
+       return json;
+     } catch (e) {
+       console.warn('Usando dados de fallback:', e);
+       return FALLBACK_DATA;
+     }
+   }
+
+   function formatUpdatedAt(iso) {
+     try {
+       const d = new Date(iso);
+       return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+     } catch { return '—'; }
+   }
+
+   function renderChips() {
+     chipsEl.innerHTML = '';
+     data.leagues.forEach(l => {
+       const c = document.createElement('div');
+       c.className = `chip ${l.id === currentLeague ? 'active' : ''}`;
+       c.innerHTML = `<span>${l.flag}</span> ${l.name}`;
+       c.onclick = () => { currentLeague = l.id; renderChips(); renderMatches(); };
+       chipsEl.appendChild(c);
+     });
+   }
+
+   function renderMatches() {
+     matchesEl.innerHTML = '';
+     const list = data.matches[currentLeague] || [];
+     if (!list.length) {
+       matchesEl.innerHTML = '<div style="text-align:center;padding:30px;color:#9ab0d0;">Nenhuma partida.</div>';
+       return;
+     }
+     list.forEach(match => {
+       const hs = data.teams[match.home] || {};
+       const as = data.teams[match.away] || {};
+       const card = document.createElement('div');
+       card.className = 'match-card';
+       card.innerHTML = `
+         <div class="match-teams">
+           <div class="team-info"><div class="team-badge">🏠</div><span class="team-name">${match.home}</span></div>
+           <div class="match-time">⏱️ ${match.time}</div>
+           <div class="team-info away"><span class="team-name">${match.away}</span><div class="team-badge">✈️</div></div>
+         </div>
+         <div class="form-row"><span>📊 ${hs.pts5 || '-'} pts · ${hs.form || '—'}</span><span>📊 ${as.pts5 || '-'} pts · ${as.form || '—'}</span></div>
+         <div class="card-actions"><button class="btn-analyze">🤖 Analisar mercados</button></div>
+       `;
+       card.querySelector('.btn-analyze').onclick = () => analyzeMatch(match);
+       matchesEl.appendChild(card);
+     });
+   }
+
+   function analyzeMatch(match) {
+     aiPanel.classList.remove('hidden');
+     aiPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+     aiContent.innerHTML = `
+       <div class="analysing-bar">
+         <div class="progress-step active"><span class="spinner"></span> Coletando estatísticas do Sofascore...</div>
+         <div class="progress-step"><span>⏳</span> Calculando gols e resultados (Poisson)</div>
+         <div class="progress-step"><span>⏳</span> Analisando escanteios e cartões</div>
+         <div class="progress-step"><span>⏳</span> Avaliando gols por tempo e BTTS</div>
+         <div class="progress-step"><span>⏳</span> Verificando jogadores</div>
+         <div class="progress-step"><span>⏳</span> Gerando sugestões finais</div>
+       </div>
+       <div style="text-align:center;color:#9ab0d0;font-size:0.85rem;">🤖 IA analisando múltiplos mercados...</div>
+     `;
+     const steps = aiContent.querySelectorAll('.progress-step');
+     let i = 0;
+     const iv = setInterval(() => {
+       if (i < steps.length) {
+         steps[i].classList.remove('active'); steps[i].classList.add('done');
+         steps[i].innerHTML = `<span>✓</span> ${steps[i].textContent.replace('⏳ ','')}`;
+         i++;
+         if (i < steps.length) { steps[i].classList.add('active'); steps[i].innerHTML = `<span class="spinner"></span> ${steps[i].textContent.replace('⏳ ','')}`; }
+         else { clearInterval(iv); renderAnalysis(match); }
+       }
+     }, 400);
+   }
+
+   function marketCell(m, best) {
+     return `<div class="market-cell ${best ? 'highlight' : ''}"><div class="val">${Math.round(m.prob*100)}%</div><div class="lbl">${m.label}</div><div class="sub">@ ${m.odd.toFixed(2)}</div></div>`;
+   }
+
+   function renderAnalysis(match) {
+     const m = calculateAllMarkets(match.home, match.away, data.teams);
+     const cats = {};
+     m.markets.forEach(mk => { (cats[mk.category] = cats[mk.category] || []).push(mk); });
+     const bestByCat = {};
+     Object.keys(cats).forEach(c => bestByCat[c] = cats[c].reduce((a,b) => a.prob > b.prob ? a : b));
+     const best = m.bestMarket;
+     const p = m.players;
+
+     aiContent.innerHTML = `
+       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+         <span style="font-weight:700;font-size:1.15rem;">${match.home} vs ${match.away}</span>
+         <span style="font-size:0.75rem;color:#9ab0d0;">⏱️ ${match.time}</span>
+       </div>
+       <div class="market-section">
+         <div class="market-title">🏆 Resultado (1X2)</div>
+         <div class="market-grid">
+           <div class="market-cell ${m.homeWin >= Math.max(m.draw, m.awayWin) ? 'highlight' : ''}"><div class="val">${m.homeWin}%</div><div class="lbl">Casa</div></div>
+           <div class="market-cell ${m.draw >= Math.max(m.homeWin, m.awayWin) ? 'highlight' : ''}"><div class="val">${m.draw}%</div><div class="lbl">Empate</div></div>
+           <div class="market-cell ${m.awayWin >= Math.max(m.homeWin, m.draw) ? 'highlight' : ''}"><div class="val">${m.awayWin}%</div><div class="lbl">Fora</div></div>
+         </div>
+         <div class="prob-note">Gols esperados: ${m.lambdaHome} × ${m.lambdaAway} = ${m.lambdaTotal}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">⚽ Total de Gols</div>
+         <div class="market-grid">${cats['Total de Gols'].map(mk => marketCell(mk, mk.id === bestByCat['Total de Gols'].id)).join('')}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">⏱️ Gols 1º Tempo</div>
+         <div class="market-grid">${cats['Gols 1º Tempo'].map(mk => marketCell(mk, mk.id === bestByCat['Gols 1º Tempo'].id)).join('')}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">⏱️ Gols 2º Tempo</div>
+         <div class="market-grid">${cats['Gols 2º Tempo'].map(mk => marketCell(mk, mk.id === bestByCat['Gols 2º Tempo'].id)).join('')}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">🚩 Escanteios</div>
+         <div class="market-grid">${cats['Escanteios'].map(mk => marketCell(mk, mk.id === bestByCat['Escanteios'].id)).join('')}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">🟨 Cartões</div>
+         <div class="market-grid">${cats['Cartões'].map(mk => marketCell(mk, mk.id === bestByCat['Cartões'].id)).join('')}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">🥅 Ambas Marcam</div>
+         <div class="market-grid two">${cats['Ambas Marcam'].map(mk => marketCell(mk, mk.id === bestByCat['Ambas Marcam'].id)).join('')}</div>
+       </div>
+       <div class="market-section">
+         <div class="market-title">👤 Jogadores</div>
+         <div class="players-list">
+           <div class="player-row"><span class="name">${p.homeTopScorer.name}<span class="team-tag">${match.home}</span></span><span class="stat">${p.homeTopScorer.goals} gols</span><span class="stat" style="color:#4fc3f7;">${p.homeScorerProb}% marcar</span></div>
+           <div class="player-row"><span class="name">${p.awayTopScorer.name}<span class="team-tag">${match.away}</span></span><span class="stat">${p.awayTopScorer.goals} gols</span><span class="stat" style="color:#4fc3f7;">${p.awayScorerProb}% marcar</span></div>
+           <div class="player-row"><span class="name">${p.homeTopAssister.name}<span class="team-tag">${match.home}</span></span><span class="stat" style="color:#b388ff;">${p.homeTopAssister.assists} assist.</span></div>
+           <div class="player-row"><span class="name">${p.awayTopAssister.name}<span class="team-tag">${match.away}</span></span><span class="stat" style="color:#b388ff;">${p.awayTopAssister.assists} assist.</span></div>
+         </div>
+       </div>
+       <div style="display:flex;justify-content:center;margin:14px 0;"><div class="confidence-badge">🤖 Confiança: <span style="color:#00e676;font-weight:800;">${m.confidence}%</span></div></div>
+       <div class="suggested-bet">
+         <div class="label">🏅 Melhor sugestão</div>
+         <div class="market">${best.label} @ ${best.odd.toFixed(2)}</div>
+         <div class="meta">Probabilidade: ${Math.round(best.prob*100)}% · ${best.category}</div>
+       </div>
+       <div class="explain-box"><strong>Como calculamos:</strong> Médias dos últimos 5 jogos do Sofascore. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando e forma. Odds são estimativas derivadas da probabilidade.</div>
+       <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
+     `;
+     history.unshift({ match: `${match.home} vs ${match.away}`, suggestion: `${best.label} @ ${best.odd.toFixed(2)}` });
+     updateHistory();
+     document.getElementById('btnGen').onclick = () => analyzeMatch(match);
+   }
+
+   function updateHistory() {
+     if (!history.length) { historySection.classList.add('hidden'); return; }
+     historySection.classList.remove('hidden');
+     historyList.innerHTML = history.slice(0,5).map(h => `<div class="history-item"><span class="match">${h.match}</span><span class="suggestion">${h.suggestion}</span></div>`).join('');
+   }
+
+   async function init() {
+
+  matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Carregando dados do Sofascore...</div>';
+
+  try {
+
+    data = await loadData();
+
+    if (!data || !Array.isArray(data.leagues) || !data.leagues.length || !data.teams || !data.matches) {
+
+      console.warn('JSON incompleto, usando fallback.');
+
+      data = FALLBACK_DATA;
+
+    }
+
+    sourceInfo.textContent = `${data.source || 'Sofascore'} · atualizado em ${formatUpdatedAt(data.updated_at)}`;
+
+    renderChips();
+
+    renderMatches();
+
+  } catch (e) {
+
+    console.error('Erro no init:', e);
+
+    data = FALLBACK_DATA;
+
+    sourceInfo.textContent = 'Sofascore (cache local)';
+
+    renderChips();
+
+    renderMatches();
+
+  }
+
+  if ('serviceWorker' in navigator) {
+
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW falhou:', e));
+
+  }
+
+}
+   init();
+ </script>
+</body>
+</html>
