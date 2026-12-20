@@ -94,7 +94,6 @@
     .h2h-chip { background: #142438; border-radius: 12px; padding: 6px 10px; text-align: center; flex: 1; border: 1px solid #23304a; }
     .h2h-chip .num { font-weight: 800; color: var(--accent); }
     .error-banner { background: #2a1620; border: 1px solid #5c2a35; color: #ffb0b0; padding: 12px; border-radius: 12px; font-size: 0.8rem; margin: 10px 0; white-space: pre-wrap; }
-    .retry-btn { background: var(--accent); color: #0a0f1a; border: none; padding: 10px 20px; border-radius: 30px; font-weight: 700; margin-top: 10px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -127,7 +126,7 @@
     </div>
 
     <div class="disclaimer-note">
-      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>10 jogos</strong> + <strong>H2H</strong> obtidas do <strong>Sofascore</strong>. Não constituem garantia de resultado.
+      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>10 jogos</strong> + <strong>H2H</strong> obtidas do <strong>Sofascore</strong> e/ou <strong>API-Football</strong>. Não constituem garantia de resultado.
     </div>
   </div>
 
@@ -137,44 +136,40 @@
 
   <script>
     // ============================================================
-    // CAPTURA GLOBAL DE ERROS
+    // CONFIGURAÇÃO — COLOQUE SUA CHAVE AQUI
     // ============================================================
-    window.addEventListener('error', function (ev) {
-      const el = document.getElementById('matches');
-      if (el) {
-        el.innerHTML = '<div class="error-banner">Erro ao carregar o app:<br>' + (ev.message || ev.error) + '</div>';
-      }
-    });
-    window.addEventListener('unhandledrejection', function (ev) {
-      console.warn('Promise rejeitada:', ev.reason);
-    });
+    const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd'; // <-- substitua pela sua chave do dashboard.api-football.com
+    const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
 
-    // ============================================================
-    // PROXIES CORS EM CADEIA (fallback automático)
-    // ============================================================
+    // Proxies para o Sofascore (fallback)
+    const WORKER_URL = 'https://apostaia-proxy.luizwcs.workers.dev';
     const PROXIES = [
+      { name: 'worker', build: (u) => WORKER_URL + '/?url=' + encodeURIComponent(u) },
       { name: 'allorigins', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
       { name: 'corsproxy', build: (u) => 'https://corsproxy.io/?' + encodeURIComponent(u) },
       { name: 'codetabs', build: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) }
     ];
     const SOFA_BASE = 'https://www.sofascore.com/api/v1';
-    const FETCH_TIMEOUT = 6000;
+    const FETCH_TIMEOUT = 7000;
     const CACHE_KEY_PREFIX = 'apostaia_cache_';
 
-    const LEAGUES = [
-      { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', tournamentId: 325 },
-      { id: 'bra_b', name: 'Brasileirão Série B', flag: '🇧🇷', tournamentId: 390 },
-      { id: 'copa_br', name: 'Copa do Brasil', flag: '🇧🇷', tournamentId: 373 },
-      { id: 'libertadores', name: 'Copa Libertadores', flag: '🌎', tournamentId: 384 },
-      { id: 'champions', name: 'UEFA Champions League', flag: '🇪🇺', tournamentId: 7 },
-      { id: 'europa', name: 'UEFA Europa League', flag: '🇪🇺', tournamentId: 679 },
-      { id: 'premier', name: 'Premier League', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', tournamentId: 17 },
-      { id: 'laliga', name: 'La Liga', flag: '🇪🇸', tournamentId: 8 },
-      { id: 'seriea', name: 'Serie A (Itália)', flag: '🇮🇹', tournamentId: 23 },
-      { id: 'bundesliga', name: 'Bundesliga', flag: '🇩🇪', tournamentId: 35 },
-      { id: 'ligue1', name: 'Ligue 1', flag: '🇫🇷', tournamentId: 34 },
-      { id: 'primeira', name: 'Primeira Liga', flag: '🇵🇹', tournamentId: 238 }
+    // Ligas da API-Football (IDs oficiais)
+    const LEAGUES_APIF = [
+      { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', apiId: 71 },
+      { id: 'bra_b', name: 'Brasileirão Série B', flag: '🇧🇷', apiId: 72 },
+      { id: 'copa_br', name: 'Copa do Brasil', flag: '🇧🇷', apiId: 73 },
+      { id: 'libertadores', name: 'Copa Libertadores', flag: '🌎', apiId: 13 },
+      { id: 'champions', name: 'UEFA Champions League', flag: '🇪🇺', apiId: 2 },
+      { id: 'europa', name: 'UEFA Europa League', flag: '🇪🇺', apiId: 3 },
+      { id: 'premier', name: 'Premier League', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', apiId: 39 },
+      { id: 'laliga', name: 'La Liga', flag: '🇪🇸', apiId: 140 },
+      { id: 'seriea', name: 'Serie A (Itália)', flag: '🇮🇹', apiId: 135 },
+      { id: 'bundesliga', name: 'Bundesliga', flag: '🇩🇪', apiId: 78 },
+      { id: 'ligue1', name: 'Ligue 1', flag: '🇫🇷', apiId: 61 },
+      { id: 'primeira', name: 'Primeira Liga', flag: '🇵🇹', apiId: 94 }
     ];
+
+    const LEAGUES = LEAGUES_APIF.map(l => ({ id: l.id, name: l.name, flag: l.flag }));
 
     // ============================================================
     // CACHE POR DATA
@@ -186,23 +181,148 @@
         return JSON.parse(raw);
       } catch { return null; }
     }
-
     function saveCacheDate(dateStr, payload) {
-      try {
-        localStorage.setItem(CACHE_KEY_PREFIX + dateStr, JSON.stringify(payload));
-      } catch (e) { console.warn('Falha ao salvar cache:', e); }
+      try { localStorage.setItem(CACHE_KEY_PREFIX + dateStr, JSON.stringify(payload)); } catch (e) {}
     }
 
     // ============================================================
-    // FETCH COM PROXIES EM CADEIA
+    // FETCH COM TIMEOUT
     // ============================================================
-    function fetchTimeout(url, ms) {
+    function fetchTimeout(url, ms, headers = {}) {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Timeout')), ms);
-        fetch(url).then(res => { clearTimeout(timer); resolve(res); }).catch(err => { clearTimeout(timer); reject(err); });
+        fetch(url, { headers })
+          .then(res => { clearTimeout(timer); resolve(res); })
+          .catch(err => { clearTimeout(timer); reject(err); });
       });
     }
 
+    // ============================================================
+    // API-FOOTBALL — FONTE PRINCIPAL
+    // ============================================================
+    async function apiFootballFetch(path) {
+      const url = API_FOOTBALL_BASE + path;
+      const res = await fetchTimeout(url, FETCH_TIMEOUT, { 'x-apisports-key': API_FOOTBALL_KEY });
+      if (!res.ok) throw new Error('API-Football HTTP ' + res.status);
+      const json = await res.json();
+      if (json.errors && Object.keys(json.errors).length > 0) {
+        throw new Error('API-Football erro: ' + JSON.stringify(json.errors));
+      }
+      return json;
+    }
+
+    async function fetchMatchesByDateAPIF(dateStr) {
+      const data = await apiFootballFetch('/fixtures?date=' + dateStr);
+      const fixtures = data.response || [];
+      const matchesByLeague = {};
+      LEAGUES_APIF.forEach(l => { matchesByLeague[l.id] = []; });
+      const teamIds = new Set();
+
+      fixtures.forEach(fx => {
+        const leagueId = fx.league && fx.league.id;
+        const league = LEAGUES_APIF.find(l => l.apiId === leagueId);
+        if (!league) return;
+
+        const start = new Date(fx.fixture.date);
+        const hhmm = String(start.getHours()).padStart(2,'0') + ':' + String(start.getMinutes()).padStart(2,'0');
+
+        matchesByLeague[league.id].push({
+          id: fx.fixture.id,
+          home: (fx.teams && fx.teams.home && fx.teams.home.name) || 'Casa',
+          away: (fx.teams && fx.teams.away && fx.teams.away.name) || 'Fora',
+          homeId: fx.teams && fx.teams.home && fx.teams.home.id,
+          awayId: fx.teams && fx.teams.away && fx.teams.away.id,
+          time: hhmm,
+          date: dateStr
+        });
+        if (fx.teams && fx.teams.home && fx.teams.home.id) teamIds.add(fx.teams.home.id);
+        if (fx.teams && fx.teams.away && fx.teams.away.id) teamIds.add(fx.teams.away.id);
+      });
+
+      return { matchesByLeague, teamIds: Array.from(teamIds) };
+    }
+
+    async function fetchTeamStatsAPIF(teamId) {
+      try {
+        // Busca últimos 10 jogos do time em todas as competições
+        const data = await apiFootballFetch(`/fixtures?team=${teamId}&last=10`);
+        const fixtures = (data.response || [])
+          .filter(fx => fx.fixture && fx.fixture.status && fx.fixture.status.short === 'FT')
+          .sort((a, b) => new Date(b.fixture.date) - new Date(a.fixture.date));
+
+        if (!fixtures.length) return null;
+
+        let gf = 0, ga = 0, pts = 0, wins = 0, draws = 0, losses = 0, over25Count = 0, bttsCount = 0;
+        const form = [];
+
+        fixtures.forEach(fx => {
+          const homeId = fx.teams.home.id;
+          const isHome = homeId === teamId;
+          const hs = fx.goals.home || 0;
+          const as = fx.goals.away || 0;
+          const tg = isHome ? hs : as;
+          const og = isHome ? as : hs;
+          gf += tg; ga += og;
+          if (tg > og) { pts += 3; wins++; form.push('V'); }
+          else if (tg === og) { pts += 1; draws++; form.push('E'); }
+          else { losses++; form.push('D'); }
+          if (tg + og > 2.5) over25Count++;
+          if (tg > 0 && og > 0) bttsCount++;
+        });
+
+        const n = fixtures.length;
+        return {
+          gf: +(gf / n).toFixed(2),
+          ga: +(ga / n).toFixed(2),
+          pts10: pts, pts5: pts,
+          wins, draws, losses,
+          form: form.join(' '),
+          homeBoost: 1.15 + (gf / n) * 0.06,
+          over25Rate: +(over25Count / n).toFixed(2),
+          bttsRate: +(bttsCount / n).toFixed(2),
+          possession: 50 + (gf - ga) * 4,
+          shots: 10 + gf * 2.5,
+          cardsRate: 2.4,
+          cornersRate: 5.5
+        };
+      } catch (e) {
+        console.warn('API-Football stats falhou', teamId, e);
+        return null;
+      }
+    }
+
+    async function fetchH2HAPIF(teamAId, teamBId) {
+      try {
+        const data = await apiFootballFetch(`/fixtures/headtohead?h2h=${teamAId}-${teamBId}&last=10`);
+        const fixtures = data.response || [];
+        if (!fixtures.length) return null;
+
+        let winsA = 0, winsB = 0, draws = 0, goalsA = 0, goalsB = 0;
+        fixtures.forEach(fx => {
+          const isAHome = fx.teams.home.id === teamAId;
+          const hs = fx.goals.home || 0;
+          const as = fx.goals.away || 0;
+          const gA = isAHome ? hs : as;
+          const gB = isAHome ? as : hs;
+          goalsA += gA; goalsB += gB;
+          if (gA > gB) winsA++; else if (gA < gB) winsB++; else draws++;
+        });
+        const n = fixtures.length;
+        return {
+          winsA, winsB, draws,
+          avgGoalsA: +(goalsA / n).toFixed(2),
+          avgGoalsB: +(goalsB / n).toFixed(2),
+          totalGames: n
+        };
+      } catch (e) {
+        console.warn('API-Football H2H falhou', e);
+        return null;
+      }
+    }
+
+    // ============================================================
+    // SOFASCORE VIA PROXIES — FALLBACK
+    // ============================================================
     async function sofaFetch(path) {
       const target = SOFA_BASE + path;
       let lastErr = null;
@@ -221,24 +341,30 @@
       throw lastErr || new Error('Todos os proxies falharam');
     }
 
-    // ============================================================
-    // BUSCAS SOFASCORE
-    // ============================================================
-    async function fetchMatchesByDate(dateStr) {
+    async function fetchMatchesByDateSofa(dateStr) {
       const d = await sofaFetch('/sport/football/scheduled-events/' + dateStr);
       const events = d.events || [];
-      const target = new Set(LEAGUES.map(l => l.tournamentId));
+      const target = new Set(LEAGUES_APIF.map(l => l.apiId));
       const matchesByLeague = {};
-      LEAGUES.forEach(l => { matchesByLeague[l.id] = []; });
+      LEAGUES_APIF.forEach(l => { matchesByLeague[l.id] = []; });
       const teamIds = new Set();
+
+      // Mapear tournament IDs do Sofascore para os IDs internos
+      const SOFA_TOURNAMENT_MAP = {
+        325: 'bra_a', 390: 'bra_b', 373: 'copa_br', 384: 'libertadores',
+        7: 'champions', 679: 'europa', 17: 'premier', 8: 'laliga',
+        23: 'seriea', 35: 'bundesliga', 34: 'ligue1', 238: 'primeira'
+      };
+
       events.forEach(ev => {
         const tId = ev.tournament && ev.tournament.uniqueTournament && ev.tournament.uniqueTournament.id;
-        if (!tId || !target.has(tId)) return;
-        const league = LEAGUES.find(l => l.tournamentId === tId);
-        if (!league) return;
+        const leagueId = SOFA_TOURNAMENT_MAP[tId];
+        if (!leagueId) return;
+
         const start = new Date(ev.startTimestamp * 1000);
         const hhmm = String(start.getHours()).padStart(2,'0') + ':' + String(start.getMinutes()).padStart(2,'0');
-        matchesByLeague[league.id].push({
+
+        matchesByLeague[leagueId].push({
           id: ev.id,
           home: (ev.homeTeam && ev.homeTeam.name) || 'Casa',
           away: (ev.awayTeam && ev.awayTeam.name) || 'Fora',
@@ -250,10 +376,11 @@
         if (ev.homeTeam && ev.homeTeam.id) teamIds.add(ev.homeTeam.id);
         if (ev.awayTeam && ev.awayTeam.id) teamIds.add(ev.awayTeam.id);
       });
+
       return { matchesByLeague, teamIds: Array.from(teamIds) };
     }
 
-    async function fetchTeamStats(teamId) {
+    async function fetchTeamStatsSofa(teamId) {
       try {
         const d = await sofaFetch(`/team/${teamId}/events/last/0`);
         const events = (d.events || [])
@@ -261,6 +388,7 @@
           .sort((a,b) => b.startTimestamp - a.startTimestamp)
           .slice(0, 10);
         if (!events.length) return null;
+
         let gf = 0, ga = 0, pts = 0, wins = 0, draws = 0, losses = 0, over25Count = 0, bttsCount = 0;
         const form = [];
         events.forEach(ev => {
@@ -287,10 +415,10 @@
           possession: 50 + (gf - ga) * 4, shots: 10 + gf * 2.5,
           cardsRate: 2.4, cornersRate: 5.5
         };
-      } catch (e) { console.warn('Falha stats time', teamId, e); return null; }
+      } catch (e) { console.warn('Sofa stats falhou', teamId, e); return null; }
     }
 
-    async function fetchH2H(teamAId, teamBId) {
+    async function fetchH2HSofa(teamAId, teamBId) {
       try {
         const d = await sofaFetch(`/event/${teamAId}/h2h/${teamBId}`);
         const events = (d.events || []).slice(0, 10);
@@ -307,7 +435,52 @@
         });
         const n = events.length;
         return { winsA, winsB, draws, avgGoalsA: +(goalsA / n).toFixed(2), avgGoalsB: +(goalsB / n).toFixed(2), totalGames: n };
-      } catch (e) { console.warn('Falha H2H', e); return null; }
+      } catch (e) { console.warn('Sofa H2H falhou', e); return null; }
+    }
+
+    // ============================================================
+    // FALLBACK LOCAL
+    // ============================================================
+    function getFallbackData(dateStr) {
+      const teams = {
+        'Flamengo': { gf: 2.1, ga: 0.9, pts10: 22, pts5: 12, form: 'V V E V V D V E V D', homeBoost: 1.28, cornersRate: 6.8, cardsRate: 2.1, over25Rate: 0.6, bttsRate: 0.5, possession: 58, shots: 14.5, wins: 7, draws: 1, losses: 2 },
+        'Palmeiras': { gf: 1.8, ga: 0.8, pts10: 21, pts5: 11, form: 'V E V V D V E V V D', homeBoost: 1.30, cornersRate: 6.2, cardsRate: 2.3, over25Rate: 0.5, bttsRate: 0.4, possession: 56, shots: 13.8, wins: 6, draws: 3, losses: 1 },
+        'São Paulo': { gf: 1.4, ga: 1.3, pts10: 14, pts5: 7, form: 'E D V E V D V E D V', homeBoost: 1.15, cornersRate: 5.4, cardsRate: 2.5, over25Rate: 0.4, bttsRate: 0.5, possession: 52, shots: 11.2, wins: 4, draws: 2, losses: 4 },
+        'Corinthians': { gf: 1.2, ga: 1.4, pts10: 12, pts5: 6, form: 'D E D V E D V E D V', homeBoost: 1.10, cornersRate: 5.0, cardsRate: 2.8, over25Rate: 0.3, bttsRate: 0.5, possession: 48, shots: 10.1, wins: 3, draws: 3, losses: 4 },
+        'Arsenal': { gf: 1.9, ga: 1.0, pts10: 23, pts5: 11, form: 'V E V V D V V E V V', homeBoost: 1.25, cornersRate: 6.8, cardsRate: 2.0, over25Rate: 0.6, bttsRate: 0.4, possession: 60, shots: 15.2, wins: 7, draws: 2, losses: 1 },
+        'Chelsea': { gf: 1.6, ga: 1.2, pts10: 16, pts5: 8, form: 'E V D V E V E D V V', homeBoost: 1.18, cornersRate: 5.9, cardsRate: 2.4, over25Rate: 0.5, bttsRate: 0.6, possession: 55, shots: 12.5, wins: 5, draws: 1, losses: 4 },
+        'Real Madrid': { gf: 2.1, ga: 0.9, pts10: 25, pts5: 13, form: 'V V V E V V V E V V', homeBoost: 1.30, cornersRate: 6.5, cardsRate: 2.0, over25Rate: 0.6, bttsRate: 0.5, possession: 62, shots: 16.0, wins: 8, draws: 1, losses: 1 },
+        'Barcelona': { gf: 1.9, ga: 1.1, pts10: 20, pts5: 10, form: 'V E V D V V E V V D', homeBoost: 1.22, cornersRate: 6.2, cardsRate: 2.2, over25Rate: 0.6, bttsRate: 0.7, possession: 65, shots: 15.5, wins: 6, draws: 2, losses: 2 }
+      };
+      const matches = {
+        bra_a: [
+          { home: 'Flamengo', away: 'Palmeiras', homeId: 1, awayId: 2, time: '16:00', date: dateStr },
+          { home: 'São Paulo', away: 'Corinthians', homeId: 3, awayId: 4, time: '18:30', date: dateStr }
+        ],
+        bra_b: [{ home: 'Cruzeiro', away: 'Bahia', homeId: 5, awayId: 6, time: '19:00', date: dateStr }],
+        copa_br: [{ home: 'Vasco', away: 'Flamengo', homeId: 7, awayId: 1, time: '20:30', date: dateStr }],
+        libertadores: [{ home: 'Boca Juniors', away: 'River Plate', homeId: 8, awayId: 9, time: '21:00', date: dateStr }],
+        champions: [{ home: 'Manchester City', away: 'Real Madrid', homeId: 10, awayId: 11, time: '16:00', date: dateStr }],
+        europa: [{ home: 'Liverpool', away: 'Arsenal', homeId: 12, awayId: 13, time: '17:00', date: dateStr }],
+        premier: [{ home: 'Arsenal', away: 'Chelsea', homeId: 13, awayId: 14, time: '15:00', date: dateStr }],
+        laliga: [{ home: 'Real Madrid', away: 'Barcelona', homeId: 11, awayId: 15, time: '16:00', date: dateStr }],
+        seriea: [{ home: 'Inter', away: 'Juventus', homeId: 16, awayId: 17, time: '15:30', date: dateStr }],
+        bundesliga: [{ home: 'Bayern', away: 'Dortmund', homeId: 18, awayId: 19, time: '14:30', date: dateStr }],
+        ligue1: [{ home: 'PSG', away: 'Marseille', homeId: 20, awayId: 21, time: '16:00', date: dateStr }],
+        primeira: [{ home: 'Benfica', away: 'Porto', homeId: 22, awayId: 23, time: '17:15', date: dateStr }]
+      };
+      const h2h = {
+        '1_2': { winsA: 3, winsB: 2, draws: 1, avgGoalsA: 1.5, avgGoalsB: 1.2, totalGames: 6 },
+        '3_4': { winsA: 2, winsB: 2, draws: 2, avgGoalsA: 1.1, avgGoalsB: 1.3, totalGames: 6 },
+        '13_14': { winsA: 4, winsB: 2, draws: 1, avgGoalsA: 1.8, avgGoalsB: 1.2, totalGames: 7 },
+        '11_15': { winsA: 3, winsB: 3, draws: 2, avgGoalsA: 2.1, avgGoalsB: 1.9, totalGames: 8 }
+      };
+      return {
+        source: 'Fallback local',
+        updated_at: new Date().toISOString(),
+        leagues: LEAGUES,
+        teams, matches, h2h
+      };
     }
 
     // ============================================================
@@ -429,51 +602,6 @@
     }
 
     // ============================================================
-    // FALLBACK LOCAL (12 campeonatos)
-    // ============================================================
-    function getFallbackData(dateStr) {
-      const teams = {
-        'Flamengo': { gf: 2.1, ga: 0.9, pts10: 22, pts5: 12, form: 'V V E V V D V E V D', homeBoost: 1.28, cornersRate: 6.8, cardsRate: 2.1, over25Rate: 0.6, bttsRate: 0.5, possession: 58, shots: 14.5, wins: 7, draws: 1, losses: 2 },
-        'Palmeiras': { gf: 1.8, ga: 0.8, pts10: 21, pts5: 11, form: 'V E V V D V E V V D', homeBoost: 1.30, cornersRate: 6.2, cardsRate: 2.3, over25Rate: 0.5, bttsRate: 0.4, possession: 56, shots: 13.8, wins: 6, draws: 3, losses: 1 },
-        'São Paulo': { gf: 1.4, ga: 1.3, pts10: 14, pts5: 7, form: 'E D V E V D V E D V', homeBoost: 1.15, cornersRate: 5.4, cardsRate: 2.5, over25Rate: 0.4, bttsRate: 0.5, possession: 52, shots: 11.2, wins: 4, draws: 2, losses: 4 },
-        'Corinthians': { gf: 1.2, ga: 1.4, pts10: 12, pts5: 6, form: 'D E D V E D V E D V', homeBoost: 1.10, cornersRate: 5.0, cardsRate: 2.8, over25Rate: 0.3, bttsRate: 0.5, possession: 48, shots: 10.1, wins: 3, draws: 3, losses: 4 },
-        'Arsenal': { gf: 1.9, ga: 1.0, pts10: 23, pts5: 11, form: 'V E V V D V V E V V', homeBoost: 1.25, cornersRate: 6.8, cardsRate: 2.0, over25Rate: 0.6, bttsRate: 0.4, possession: 60, shots: 15.2, wins: 7, draws: 2, losses: 1 },
-        'Chelsea': { gf: 1.6, ga: 1.2, pts10: 16, pts5: 8, form: 'E V D V E V E D V V', homeBoost: 1.18, cornersRate: 5.9, cardsRate: 2.4, over25Rate: 0.5, bttsRate: 0.6, possession: 55, shots: 12.5, wins: 5, draws: 1, losses: 4 },
-        'Real Madrid': { gf: 2.1, ga: 0.9, pts10: 25, pts5: 13, form: 'V V V E V V V E V V', homeBoost: 1.30, cornersRate: 6.5, cardsRate: 2.0, over25Rate: 0.6, bttsRate: 0.5, possession: 62, shots: 16.0, wins: 8, draws: 1, losses: 1 },
-        'Barcelona': { gf: 1.9, ga: 1.1, pts10: 20, pts5: 10, form: 'V E V D V V E V V D', homeBoost: 1.22, cornersRate: 6.2, cardsRate: 2.2, over25Rate: 0.6, bttsRate: 0.7, possession: 65, shots: 15.5, wins: 6, draws: 2, losses: 2 }
-      };
-      const matches = {
-        bra_a: [
-          { home: 'Flamengo', away: 'Palmeiras', homeId: 1, awayId: 2, time: '16:00', date: dateStr },
-          { home: 'São Paulo', away: 'Corinthians', homeId: 3, awayId: 4, time: '18:30', date: dateStr }
-        ],
-        bra_b: [{ home: 'Cruzeiro', away: 'Bahia', homeId: 5, awayId: 6, time: '19:00', date: dateStr }],
-        copa_br: [{ home: 'Vasco', away: 'Flamengo', homeId: 7, awayId: 1, time: '20:30', date: dateStr }],
-        libertadores: [{ home: 'Boca Juniors', away: 'River Plate', homeId: 8, awayId: 9, time: '21:00', date: dateStr }],
-        champions: [{ home: 'Manchester City', away: 'Real Madrid', homeId: 10, awayId: 11, time: '16:00', date: dateStr }],
-        europa: [{ home: 'Liverpool', away: 'Arsenal', homeId: 12, awayId: 13, time: '17:00', date: dateStr }],
-        premier: [{ home: 'Arsenal', away: 'Chelsea', homeId: 13, awayId: 14, time: '15:00', date: dateStr }],
-        laliga: [{ home: 'Real Madrid', away: 'Barcelona', homeId: 11, awayId: 15, time: '16:00', date: dateStr }],
-        seriea: [{ home: 'Inter', away: 'Juventus', homeId: 16, awayId: 17, time: '15:30', date: dateStr }],
-        bundesliga: [{ home: 'Bayern', away: 'Dortmund', homeId: 18, awayId: 19, time: '14:30', date: dateStr }],
-        ligue1: [{ home: 'PSG', away: 'Marseille', homeId: 20, awayId: 21, time: '16:00', date: dateStr }],
-        primeira: [{ home: 'Benfica', away: 'Porto', homeId: 22, awayId: 23, time: '17:15', date: dateStr }]
-      };
-      const h2h = {
-        '1_2': { winsA: 3, winsB: 2, draws: 1, avgGoalsA: 1.5, avgGoalsB: 1.2, totalGames: 6 },
-        '3_4': { winsA: 2, winsB: 2, draws: 2, avgGoalsA: 1.1, avgGoalsB: 1.3, totalGames: 6 },
-        '13_14': { winsA: 4, winsB: 2, draws: 1, avgGoalsA: 1.8, avgGoalsB: 1.2, totalGames: 7 },
-        '11_15': { winsA: 3, winsB: 3, draws: 2, avgGoalsA: 2.1, avgGoalsB: 1.9, totalGames: 8 }
-      };
-      return {
-        source: 'Sofascore (fallback local)',
-        updated_at: new Date().toISOString(),
-        leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, flag: l.flag })),
-        teams, matches, h2h
-      };
-    }
-
-    // ============================================================
     // ESTADO
     // ============================================================
     let currentLeague = 'bra_a';
@@ -496,12 +624,11 @@
     }
 
     // ============================================================
-    // CARREGAR JOGOS (cache → API → fallback)
+    // CARREGAR JOGOS (API-Football → Sofascore → cache → fallback)
     // ============================================================
     async function loadMatchesForDate(dateStr) {
       matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Buscando jogos de ' + formatDateBR(dateStr) + '...</div>';
 
-      // 1) Tenta cache local primeiro (início rápido)
       const cached = getCachedDate(dateStr);
       if (cached && cached.data) {
         data = cached.data;
@@ -510,15 +637,70 @@
         renderMatches();
       }
 
-      // 2) Tenta atualizar pela API em segundo plano
+      // 1) Tenta API-Football primeiro (se houver chave configurada)
+      if (API_FOOTBALL_KEY && API_FOOTBALL_KEY !== 'SUA_CHAVE_AQUI') {
+        try {
+          const result = await fetchMatchesByDateAPIF(dateStr);
+          const { matchesByLeague, teamIds } = result;
+
+          const teams = {};
+          const uniqueIds = teamIds.slice(0, 30);
+          await Promise.all(uniqueIds.map(async id => {
+            const stats = await fetchTeamStatsAPIF(id);
+            if (stats) teams[id] = stats;
+          }));
+
+          const h2hMap = {};
+          const matchList = Object.values(matchesByLeague).flat().slice(0, 12);
+          await Promise.all(matchList.map(async m => {
+            if (m.homeId && m.awayId) {
+              const h2h = await fetchH2HAPIF(m.homeId, m.awayId);
+              if (h2h) h2hMap[`${m.homeId}_${m.awayId}`] = h2h;
+            }
+          }));
+
+          const newData = {
+            source: 'API-Football',
+            updated_at: new Date().toISOString(),
+            leagues: LEAGUES,
+            teams: {},
+            matches: matchesByLeague,
+            h2h: h2hMap
+          };
+
+          const nameMap = {};
+          Object.values(matchesByLeague).flat().forEach(m => {
+            if (m.homeId) nameMap[m.homeId] = m.home;
+            if (m.awayId) nameMap[m.awayId] = m.away;
+          });
+          uniqueIds.forEach(id => {
+            const name = nameMap[id];
+            if (name && teams[id]) newData.teams[name] = teams[id];
+          });
+
+          const total = Object.values(matchesByLeague).reduce((s, arr) => s + arr.length, 0);
+          if (total > 0) {
+            data = newData;
+            saveCacheDate(dateStr, { data: newData, savedAt: Date.now() });
+            sourceInfo.textContent = `API-Football · ${total} jogos em ${formatDateBR(dateStr)}`;
+            renderChips();
+            renderMatches();
+            return;
+          }
+        } catch (e) {
+          console.warn('API-Football falhou:', e.message);
+        }
+      }
+
+      // 2) Tenta Sofascore via proxies
       try {
-        const result = await fetchMatchesByDate(dateStr);
+        const result = await fetchMatchesByDateSofa(dateStr);
         const { matchesByLeague, teamIds } = result;
 
         const teams = {};
         const uniqueIds = teamIds.slice(0, 30);
         await Promise.all(uniqueIds.map(async id => {
-          const stats = await fetchTeamStats(id);
+          const stats = await fetchTeamStatsSofa(id);
           if (stats) teams[id] = stats;
         }));
 
@@ -526,7 +708,7 @@
         const matchList = Object.values(matchesByLeague).flat().slice(0, 12);
         await Promise.all(matchList.map(async m => {
           if (m.homeId && m.awayId) {
-            const h2h = await fetchH2H(m.homeId, m.awayId);
+            const h2h = await fetchH2HSofa(m.homeId, m.awayId);
             if (h2h) h2hMap[`${m.homeId}_${m.awayId}`] = h2h;
           }
         }));
@@ -534,7 +716,7 @@
         const newData = {
           source: 'Sofascore',
           updated_at: new Date().toISOString(),
-          leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, flag: l.flag })),
+          leagues: LEAGUES,
           teams: {},
           matches: matchesByLeague,
           h2h: h2hMap
@@ -557,24 +739,20 @@
           sourceInfo.textContent = `Sofascore · ${total} jogos em ${formatDateBR(dateStr)}`;
           renderChips();
           renderMatches();
-        } else {
-          if (!cached) {
-            data = getFallbackData(dateStr);
-            sourceInfo.textContent = 'Sofascore (sem jogos, usando fallback)';
-            renderChips();
-            renderMatches();
-          }
+          return;
         }
       } catch (e) {
-        console.error('Erro ao carregar jogos reais:', e);
-        if (!cached) {
-          data = getFallbackData(dateStr);
-          sourceInfo.textContent = 'Sofascore (fallback local — sem conexão com a API)';
-          renderChips();
-          renderMatches();
-        } else {
-          sourceInfo.textContent = `${cached.data.source || 'Cache local'} · ${formatDateBR(dateStr)} (modo offline)`;
-        }
+        console.warn('Sofascore falhou:', e.message);
+      }
+
+      // 3) Se nada deu certo, usa cache ou fallback
+      if (!cached) {
+        data = getFallbackData(dateStr);
+        sourceInfo.textContent = 'Fallback local (sem conexão com as APIs)';
+        renderChips();
+        renderMatches();
+      } else {
+        sourceInfo.textContent = `${cached.data.source || 'Cache local'} · ${formatDateBR(dateStr)} (modo offline)`;
       }
     }
 
@@ -753,7 +931,7 @@
           <div class="market">${best.label} @ ${best.odd.toFixed(2)}</div>
           <div class="meta">Probabilidade: ${Math.round(best.prob*100)}% · ${best.category}</div>
         </div>
-        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos <strong>últimos 10 jogos</strong> + <strong>confronto direto (H2H)</strong> obtidos do Sofascore. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando, forma recente e histórico de confrontos. Odds são estimativas derivadas da probabilidade.</div>
+        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos <strong>últimos 10 jogos</strong> + <strong>confronto direto (H2H)</strong> obtidos do Sofascore/API-Football. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando, forma recente e histórico de confrontos. Odds são estimativas derivadas da probabilidade.</div>
         <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
       `;
       history.unshift({ match: `${match.home} vs ${match.away}`, suggestion: `${best.label} @ ${best.odd.toFixed(2)}` });
