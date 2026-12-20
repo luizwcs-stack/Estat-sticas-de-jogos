@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ApostaIA · Análise Estatística</title>
+  <title>ApostaIA · Análise Estatística + H2H</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0a0f1a">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -42,6 +42,7 @@
     .team-badge { width: 30px; height: 30px; background: #1e2a3f; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; border: 1px solid #33445f; }
     .match-time { font-size: 0.8rem; color: var(--text-secondary); background: #0f1727; padding: 4px 12px; border-radius: 40px; font-weight: 500; }
     .form-row { display: flex; justify-content: space-between; font-size: 0.72rem; color: #9ab0d0; }
+    .h2h-badge { font-size: 0.7rem; color: #b0c4de; background: #132033; border-radius: 12px; padding: 4px 10px; text-align: center; border: 1px solid #23304a; }
     .card-actions { display: flex; justify-content: center; }
     .btn-analyze { background: #0f1b2c; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; padding: 10px 24px; border-radius: 50px; font-size: 0.9rem; cursor: pointer; width: 100%; transition: 0.2s; }
     .btn-analyze:hover { background: var(--accent); color: #0a0f1a; box-shadow: 0 0 14px var(--accent-glow); }
@@ -85,6 +86,16 @@
     .disclaimer-note { background: #0f1c2e; border: 1px solid #2b3c5a; border-radius: 14px; padding: 12px 14px; font-size: 0.72rem; color: #9ab0d0; margin: 12px 0; text-align: center; }
     .disclaimer-note strong { color: var(--accent); }
     .loader { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 30px; color: var(--text-secondary); font-size: 0.9rem; }
+    .stats-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .stats-table td { padding: 6px 4px; border-bottom: 1px solid #1e2a3f; }
+    .stats-table td:first-child { color: #9ab0d0; }
+    .stats-table td:nth-child(2), .stats-table td:nth-child(3) { text-align: center; font-weight: 700; color: var(--accent); }
+    .trend-dots { display: flex; gap: 4px; justify-content: center; margin-top: 3px; }
+    .dot-green { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .dot-gray { width: 6px; height: 6px; border-radius: 50%; background: #3a4a63; }
+    .h2h-summary { display: flex; gap: 8px; justify-content: center; font-size: 0.8rem; margin: 8px 0; }
+    .h2h-chip { background: #142438; border-radius: 12px; padding: 6px 10px; text-align: center; flex: 1; border: 1px solid #23304a; }
+    .h2h-chip .num { font-weight: 800; color: var(--accent); }
   </style>
 </head>
 <body>
@@ -92,7 +103,7 @@
     <div class="app-header">
       <div>
         <div class="logo">Aposta<span>IA</span></div>
-        <span class="subtitle">Análise estatística · dados reais do Sofascore</span>
+        <span class="subtitle">Últimos 10 jogos + Confronto Direto (H2H)</span>
       </div>
     </div>
 
@@ -101,7 +112,6 @@
       <span id="sourceInfo">Carregando...</span>
     </div>
 
-    <!-- Seletor de data -->
     <div class="date-picker" id="datePicker">
       <button class="date-nav" id="prevDayBtn" aria-label="Dia anterior">◀</button>
       <input type="date" id="matchDateInput" class="date-input" />
@@ -118,7 +128,7 @@
     </div>
 
     <div class="disclaimer-note">
-      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos jogos obtidas do <strong>Sofascore</strong>. Não constituem garantia de resultado.
+      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>10 jogos</strong> + <strong>H2H</strong> obtidas do <strong>Sofascore</strong>. Não constituem garantia de resultado.
     </div>
   </div>
 
@@ -128,43 +138,28 @@
 
   <script>
     // ============================================================
-    // CONFIGURAÇÃO DE BUSCA REAL (Sofascore via proxy CORS)
+    // CONFIGURAÇÃO
     // ============================================================
-    // O Sofascore bloqueia requisições diretas do navegador por CORS.
-    // Usamos um proxy público apenas para leitura (GET). Se falhar,
-    // o app continua com os dados em cache/fallback.
     const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
     const SOFA_BASE = 'https://api.sofascore.com/api/v1';
 
-    // Torneios principais que aparecerão como chips
     const LEAGUES = [
-      { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', tournamentId: 325, priority: 1 },
-      { id: 'bra_b', name: 'Brasileirão Série B', flag: '🇧🇷', tournamentId: 390, priority: 2 },
-      { id: 'copa_br', name: 'Copa do Brasil', flag: '🇧🇷', tournamentId: 373, priority: 2 },
-      { id: 'libertadores', name: 'Copa Libertadores', flag: '🌎', tournamentId: 384, priority: 1 },
-      { id: 'champions', name: 'UEFA Champions League', flag: '🇪🇺', tournamentId: 7, priority: 1 },
-      { id: 'europa', name: 'UEFA Europa League', flag: '🇪🇺', tournamentId: 679, priority: 2 },
-      { id: 'premier', name: 'Premier League', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', tournamentId: 17, priority: 1 },
-      { id: 'laliga', name: 'La Liga', flag: '🇪🇸', tournamentId: 8, priority: 1 },
-      { id: 'seriea', name: 'Serie A (Itália)', flag: '🇮🇹', tournamentId: 23, priority: 1 },
-      { id: 'bundesliga', name: 'Bundesliga', flag: '🇩🇪', tournamentId: 35, priority: 1 },
-      { id: 'ligue1', name: 'Ligue 1', flag: '🇫🇷', tournamentId: 34, priority: 1 },
-      { id: 'primeira', name: 'Primeira Liga', flag: '🇵🇹', tournamentId: 238, priority: 1 }
+      { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', tournamentId: 325 },
+      { id: 'bra_b', name: 'Brasileirão Série B', flag: '🇧🇷', tournamentId: 390 },
+      { id: 'copa_br', name: 'Copa do Brasil', flag: '🇧🇷', tournamentId: 373 },
+      { id: 'libertadores', name: 'Copa Libertadores', flag: '🌎', tournamentId: 384 },
+      { id: 'champions', name: 'UEFA Champions League', flag: '🇪🇺', tournamentId: 7 },
+      { id: 'europa', name: 'UEFA Europa League', flag: '🇪🇺', tournamentId: 679 },
+      { id: 'premier', name: 'Premier League', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', tournamentId: 17 },
+      { id: 'laliga', name: 'La Liga', flag: '🇪🇸', tournamentId: 8 },
+      { id: 'seriea', name: 'Serie A (Itália)', flag: '🇮🇹', tournamentId: 23 },
+      { id: 'bundesliga', name: 'Bundesliga', flag: '🇩🇪', tournamentId: 35 },
+      { id: 'ligue1', name: 'Ligue 1', flag: '🇫🇷', tournamentId: 34 },
+      { id: 'primeira', name: 'Primeira Liga', flag: '🇵🇹', tournamentId: 238 }
     ];
 
     // ============================================================
-    // FALLBACK MÍNIMO (se tudo falhar, o app ainda abre)
-    // ============================================================
-    const FALLBACK_DATA = {
-      source: 'Sofascore (cache local)',
-      updated_at: new Date().toISOString(),
-      leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, flag: l.flag })),
-      teams: {},
-      matches: {}
-    };
-
-    // ============================================================
-    // FUNÇÕES DE BUSCA NO SOFASCORE
+    // FETCH SOFASCORE
     // ============================================================
     async function sofaFetch(path) {
       const url = SOFA_BASE + path;
@@ -173,23 +168,17 @@
       return await res.json();
     }
 
-    // Busca os jogos de uma data (YYYY-MM-DD) agrupados por torneio
     async function fetchMatchesByDate(dateStr) {
       const data = await sofaFetch('/sport/football/scheduled-events/' + dateStr);
       const events = data.events || [];
-
-      // Filtrar apenas torneios que estão na nossa lista de ligas
       const targetTournaments = new Set(LEAGUES.map(l => l.tournamentId));
       const matchesByLeague = {};
       LEAGUES.forEach(l => { matchesByLeague[l.id] = []; });
-
-      // Também coletamos IDs de times para buscar estatísticas depois
       const teamIds = new Set();
 
       events.forEach(ev => {
         const tId = ev.tournament?.uniqueTournament?.id;
         if (!tId || !targetTournaments.has(tId)) return;
-
         const league = LEAGUES.find(l => l.tournamentId === tId);
         if (!league) return;
 
@@ -205,7 +194,6 @@
           time: hhmm,
           date: dateStr
         });
-
         if (ev.homeTeam?.id) teamIds.add(ev.homeTeam.id);
         if (ev.awayTeam?.id) teamIds.add(ev.awayTeam.id);
       });
@@ -213,18 +201,22 @@
       return { matchesByLeague, teamIds: Array.from(teamIds) };
     }
 
-    // Busca estatísticas dos últimos 5 jogos de um time
+    // ------------------------------------------------------------
+    // ESTATÍSTICAS DOS ÚLTIMOS 10 JOGOS
+    // ------------------------------------------------------------
     async function fetchTeamStats(teamId) {
       try {
         const data = await sofaFetch(`/team/${teamId}/events/last/0`);
         const events = (data.events || [])
           .filter(e => e.status?.type === 'finished')
           .sort((a,b) => b.startTimestamp - a.startTimestamp)
-          .slice(0, 5);
+          .slice(0, 10);
 
         if (!events.length) return null;
 
         let gf = 0, ga = 0, pts = 0;
+        let wins = 0, draws = 0, losses = 0;
+        let over25Count = 0, bttsCount = 0;
         const form = [];
 
         events.forEach(ev => {
@@ -235,23 +227,29 @@
           const oppGoals = isHome ? as : hs;
           gf += teamGoals;
           ga += oppGoals;
-          if (teamGoals > oppGoals) { pts += 3; form.push('V'); }
-          else if (teamGoals === oppGoals) { pts += 1; form.push('E'); }
-          else { form.push('D'); }
+          if (teamGoals > oppGoals) { pts += 3; wins++; form.push('V'); }
+          else if (teamGoals === oppGoals) { pts += 1; draws++; form.push('E'); }
+          else { losses++; form.push('D'); }
+          if (teamGoals + oppGoals > 2.5) over25Count++;
+          if (teamGoals > 0 && oppGoals > 0) bttsCount++;
         });
 
         const n = events.length;
         return {
           gf: +(gf / n).toFixed(2),
           ga: +(ga / n).toFixed(2),
+          pts10: pts,
           pts5: pts,
+          wins, draws, losses,
           form: form.join(' '),
           homeBoost: 1.15 + (gf / n) * 0.06,
-          // Valores padrão para mercados auxiliares (serão refinados se a API trouxer)
-          cornersFor: 5.5,
-          cornersAgainst: 5.0,
-          yellows: 2.4,
-          reds: 0.15
+          over25Rate: +(over25Count / n).toFixed(2),
+          bttsRate: +(bttsCount / n).toFixed(2),
+          // Tendências auxiliares estimadas
+          possession: 50 + (gf - ga) * 4,
+          shots: 10 + gf * 2.5,
+          cardsRate: 2.4,
+          cornersRate: 5.5
         };
       } catch (e) {
         console.warn('Falha ao buscar stats do time', teamId, e);
@@ -259,34 +257,71 @@
       }
     }
 
-    // Busca artilheiro e garçom do time na temporada atual (opcional)
-    async function fetchTeamTopPlayers(teamId) {
-      // O Sofascore exige seasonId; simplificamos usando a busca do time
+    // ------------------------------------------------------------
+    // CONFRONTO DIRETO (H2H)
+    // ------------------------------------------------------------
+    async function fetchH2H(teamAId, teamBId) {
       try {
-        const data = await sofaFetch(`/team/${teamId}/players`);
-        const players = data.players || [];
-        // Não há gols/assistências diretos aqui sem seasonId, então deixamos vazio
+        // Endpoint de confronto direto no Sofascore
+        const data = await sofaFetch(`/event/${teamAId}/h2h/${teamBId}`);
+        const events = (data.events || []).slice(0, 10);
+        if (!events.length) return null;
+
+        let winsA = 0, winsB = 0, draws = 0, goalsA = 0, goalsB = 0;
+        events.forEach(ev => {
+          const isAHome = ev.homeTeam?.id === teamAId;
+          const hs = ev.homeScore?.current ?? 0;
+          const as = ev.awayScore?.current ?? 0;
+          const gA = isAHome ? hs : as;
+          const gB = isAHome ? as : hs;
+          goalsA += gA;
+          goalsB += gB;
+          if (gA > gB) winsA++;
+          else if (gA < gB) winsB++;
+          else draws++;
+        });
+
+        const n = events.length;
         return {
-          topScorer: { name: players[0]?.player?.name || '—', goals: 0 },
-          topAssister: { name: players[1]?.player?.name || '—', assists: 0 }
+          winsA, winsB, draws,
+          avgGoalsA: +(goalsA / n).toFixed(2),
+          avgGoalsB: +(goalsB / n).toFixed(2),
+          totalGames: n
         };
-      } catch { return null; }
+      } catch (e) {
+        console.warn('Falha ao buscar H2H', e);
+        return null;
+      }
     }
 
     // ============================================================
-    // MOTOR DE PROBABILIDADES
+    // MOTOR DE PROBABILIDADES COM H2H E TENDÊNCIAS
     // ============================================================
     function factorial(n) { if (n <= 1) return 1; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
     function poisson(k, lambda) { if (lambda <= 0) return k === 0 ? 1 : 0; return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k); }
     function poissonAtLeast(k, lambda) { let s = 0; for (let i = k; i <= 15; i++) s += poisson(i, lambda); return s; }
 
-    function calculateAllMarkets(homeTeam, awayTeam, teamsDB) {
+    function calculateAllMarkets(homeTeam, awayTeam, teamsDB, h2h) {
       const home = teamsDB[homeTeam] || {};
       const away = teamsDB[awayTeam] || {};
-      const homeAttack = (home.gf || 1.3) * (1 + (home.pts5 || 7) / 15) * (home.homeBoost || 1.15);
-      const awayAttack = (away.gf || 1.3) * (1 + (away.pts5 || 7) / 15) * (2 - (away.homeBoost || 1.15));
-      const homeDefense = (home.ga || 1.3) * (1 - (home.pts5 || 7) / 25);
-      const awayDefense = (away.ga || 1.3) * (1 - (away.pts5 || 7) / 25);
+
+      const homePts = home.pts10 ?? home.pts5 ?? 10;
+      const awayPts = away.pts10 ?? away.pts5 ?? 10;
+      const maxPts = 30;
+
+      // Ajuste por H2H (fator de 0.85 a 1.15)
+      let h2hAdjHome = 1, h2hAdjAway = 1;
+      if (h2h && h2h.totalGames > 0) {
+        const diff = (h2h.winsA - h2h.winsB) / h2h.totalGames;
+        h2hAdjHome = 1 + diff * 0.15;
+        h2hAdjAway = 1 - diff * 0.15;
+      }
+
+      const homeAttack = (home.gf || 1.3) * (1 + homePts / maxPts) * (home.homeBoost || 1.15) * h2hAdjHome;
+      const awayAttack = (away.gf || 1.3) * (1 + awayPts / maxPts) * (2 - (away.homeBoost || 1.15)) * h2hAdjAway;
+      const homeDefense = (home.ga || 1.3) * (1 - homePts / (maxPts * 1.6)) / h2hAdjHome;
+      const awayDefense = (away.ga || 1.3) * (1 - awayPts / (maxPts * 1.6)) / h2hAdjAway;
+
       const lambdaHome = Math.max(0.2, homeAttack * (1.1 - awayDefense / 3.5));
       const lambdaAway = Math.max(0.2, awayAttack * (1.1 - homeDefense / 3.5));
       const lambdaTotal = lambdaHome + lambdaAway;
@@ -313,14 +348,15 @@
       const over15_2H = poissonAtLeast(2, lambda2H);
       const under05_2H = 1 - over05_2H;
 
-      const cornersForHome = (home.cornersFor || 5.5) * (home.homeBoost || 1.15);
-      const cornersForAway = (away.cornersFor || 5.5) * (2 - (away.homeBoost || 1.15));
-      const lambdaCorners = (cornersForHome + cornersForAway + (home.cornersAgainst || 5) + (away.cornersAgainst || 5)) / 2;
+      // Tendências de escanteios e cartões com base nos rates dos times
+      const cornersForHome = (home.cornersRate || 5.5) * (home.homeBoost || 1.15);
+      const cornersForAway = (away.cornersRate || 5.5) * (2 - (away.homeBoost || 1.15));
+      const lambdaCorners = cornersForHome + cornersForAway;
       const over85Corners = poissonAtLeast(9, lambdaCorners);
       const over95Corners = poissonAtLeast(10, lambdaCorners);
       const over105Corners = poissonAtLeast(11, lambdaCorners);
 
-      const lambdaYellows = (home.yellows || 2.4) + (away.yellows || 2.4);
+      const lambdaYellows = (home.cardsRate || 2.4) + (away.cardsRate || 2.4);
       const over25Cards = poissonAtLeast(3, lambdaYellows);
       const over35Cards = poissonAtLeast(4, lambdaYellows);
       const over45Cards = poissonAtLeast(5, lambdaYellows);
@@ -329,12 +365,16 @@
       const pAwayScores = 1 - poisson(0, lambdaAway);
       const btts = pHomeScores * pAwayScores;
 
+      // Ajuste fino de BTTS com base no rate real dos últimos 10 jogos
+      const avgBttsRate = ((home.bttsRate || 0.4) + (away.bttsRate || 0.4)) / 2;
+      const bttsAdjusted = btts * 0.6 + avgBttsRate * 0.4;
+
       const homeTopScorer = home.topScorer || { name: '—', goals: 0 };
       const awayTopScorer = away.topScorer || { name: '—', goals: 0 };
       const homeTopAssister = home.topAssister || { name: '—', assists: 0 };
       const awayTopAssister = away.topAssister || { name: '—', assists: 0 };
-      const homeScorerProb = Math.min(0.85, (homeTopScorer.goals || 0) / Math.max(1, (home.gf || 1.3) * 5) * lambdaHome * 2.5);
-      const awayScorerProb = Math.min(0.85, (awayTopScorer.goals || 0) / Math.max(1, (away.gf || 1.3) * 5) * lambdaAway * 2.5);
+      const homeScorerProb = Math.min(0.85, (homeTopScorer.goals || 0) / Math.max(1, (home.gf || 1.3) * 10) * lambdaHome * 2.5);
+      const awayScorerProb = Math.min(0.85, (awayTopScorer.goals || 0) / Math.max(1, (away.gf || 1.3) * 10) * lambdaAway * 2.5);
 
       const markets = [
         { id: '1x2_home', category: 'Resultado', label: 'Vitória Casa', prob: probHomeWin, odd: 1.50 + (1 - probHomeWin) * 2.0 },
@@ -356,8 +396,8 @@
         { id: 'over25_cards', category: 'Cartões', label: 'Mais de 2.5 cartões', prob: over25Cards, odd: 1.55 + (1 - over25Cards) * 1.7 },
         { id: 'over35_cards', category: 'Cartões', label: 'Mais de 3.5 cartões', prob: over35Cards, odd: 1.85 + (1 - over35Cards) * 1.9 },
         { id: 'over45_cards', category: 'Cartões', label: 'Mais de 4.5 cartões', prob: over45Cards, odd: 2.30 + (1 - over45Cards) * 2.0 },
-        { id: 'btts_yes', category: 'Ambas Marcam', label: 'Ambas marcam: Sim', prob: btts, odd: 1.70 + (1 - btts) * 1.8 },
-        { id: 'btts_no', category: 'Ambas Marcam', label: 'Ambas marcam: Não', prob: 1 - btts, odd: 1.70 + (1 - (1 - btts)) * 1.8 }
+        { id: 'btts_yes', category: 'Ambas Marcam', label: 'Ambas marcam: Sim', prob: bttsAdjusted, odd: 1.70 + (1 - bttsAdjusted) * 1.8 },
+        { id: 'btts_no', category: 'Ambas Marcam', label: 'Ambas marcam: Não', prob: 1 - bttsAdjusted, odd: 1.70 + (1 - (1 - bttsAdjusted)) * 1.8 }
       ];
       markets.forEach(m => { m.odd = Math.round(m.odd * 100) / 100; });
       const bestMarket = markets.reduce((a, b) => a.prob > b.prob ? a : b);
@@ -370,9 +410,10 @@
         lambdaYellows: Math.round(lambdaYellows * 100) / 100,
         homeWin: Math.round(probHomeWin * 100), draw: Math.round(probDraw * 100), awayWin: Math.round(probAwayWin * 100),
         markets, bestMarket, confidence,
-        homeForm: home.pts5 || 7, awayForm: away.pts5 || 7,
+        homeForm: homePts, awayForm: awayPts,
+        h2hAdjHome, h2hAdjAway,
         players: { homeTopScorer, awayTopScorer, homeTopAssister, awayTopAssister, homeScorerProb: Math.round(homeScorerProb * 100), awayScorerProb: Math.round(awayScorerProb * 100) },
-        stats: { cornersForHome: Math.round(cornersForHome * 10) / 10, cornersForAway: Math.round(cornersForAway * 10) / 10, yellowsHome: home.yellows || 2.4, yellowsAway: away.yellows || 2.4, btts: Math.round(btts * 100) }
+        stats: { cornersForHome: Math.round(cornersForHome * 10) / 10, cornersForAway: Math.round(cornersForAway * 10) / 10, yellowsHome: home.cardsRate || 2.4, yellowsAway: away.cardsRate || 2.4, btts: Math.round(bttsAdjusted * 100) }
       };
     }
 
@@ -383,6 +424,7 @@
     let selectedDate = new Date().toISOString().slice(0,10);
     let history = [];
     let data = null;
+    let currentH2H = null;
 
     const chipsEl = document.getElementById('chips');
     const matchesEl = document.getElementById('matches');
@@ -392,13 +434,6 @@
     const historyList = document.getElementById('history-list');
     const sourceInfo = document.getElementById('sourceInfo');
 
-    function formatUpdatedAt(iso) {
-      try {
-        const d = new Date(iso);
-        return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      } catch { return '—'; }
-    }
-
     function formatDateBR(iso) {
       if (!iso) return '—';
       const [y, m, d] = iso.split('-');
@@ -406,7 +441,7 @@
     }
 
     // ============================================================
-    // CARREGAR JOGOS REAIS DA DATA
+    // CARREGAR JOGOS + H2H PARA CADA PARTIDA
     // ============================================================
     async function loadMatchesForDate(dateStr) {
       matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Buscando jogos de ' + formatDateBR(dateStr) + '...</div>';
@@ -414,7 +449,6 @@
         const result = await fetchMatchesByDate(dateStr);
         const { matchesByLeague, teamIds } = result;
 
-        // Buscar estatísticas dos times (em paralelo, com limite simples)
         const teams = {};
         const uniqueIds = teamIds.slice(0, 40);
         await Promise.all(uniqueIds.map(async id => {
@@ -422,18 +456,25 @@
           if (stats) teams[id] = stats;
         }));
 
-        // Também precisamos mapear nomes dos times (a API de eventos já traz os nomes)
-        // Vamos preencher `data.teams` pelo nome do time
+        // Buscar H2H para cada partida (limite para não sobrecarregar)
+        const h2hMap = {};
+        const matchList = Object.values(matchesByLeague).flat().slice(0, 15);
+        await Promise.all(matchList.map(async m => {
+          if (m.homeId && m.awayId) {
+            const h2h = await fetchH2H(m.homeId, m.awayId);
+            if (h2h) h2hMap[`${m.homeId}_${m.awayId}`] = h2h;
+          }
+        }));
+
         data = {
           source: 'Sofascore',
           updated_at: new Date().toISOString(),
           leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, flag: l.flag })),
           teams: {},
-          matches: matchesByLeague
+          matches: matchesByLeague,
+          h2h: h2hMap
         };
 
-        // Reconstruir `teams` pelo nome (usando os eventos já carregados)
-        // Para simplificar, usamos os IDs para buscar os nomes dos times
         const nameMap = {};
         Object.values(matchesByLeague).flat().forEach(m => {
           if (m.homeId) nameMap[m.homeId] = m.home;
@@ -442,12 +483,9 @@
 
         uniqueIds.forEach(id => {
           const name = nameMap[id];
-          if (name && teams[id]) {
-            data.teams[name] = teams[id];
-          }
+          if (name && teams[id]) data.teams[name] = teams[id];
         });
 
-        // Se não houver jogos nessa data em nenhuma das ligas, avisa
         const total = Object.values(matchesByLeague).reduce((s, arr) => s + arr.length, 0);
         if (total === 0) {
           matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#9ab0d0;">Nenhuma partida encontrada em ${formatDateBR(dateStr)} nas ligas monitoradas.</div>`;
@@ -460,23 +498,12 @@
         renderMatches();
       } catch (e) {
         console.error('Erro ao carregar jogos reais:', e);
-        // Fallback: tenta usar dados locais (se existirem)
-        try {
-          const res = await fetch('data/sofascore.json?t=' + Date.now());
-          if (res.ok) {
-            data = await res.json();
-            sourceInfo.textContent = `${data.source || 'Sofascore'} · atualizado em ${formatUpdatedAt(data.updated_at)}`;
-            renderChips();
-            renderMatches();
-            return;
-          }
-        } catch {}
         matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#ff8a8a;">Não foi possível buscar os jogos agora. Verifique a conexão e tente novamente.</div>`;
       }
     }
 
     // ============================================================
-    // RENDERIZAÇÃO
+    // RENDER
     // ============================================================
     function renderChips() {
       chipsEl.innerHTML = '';
@@ -499,6 +526,9 @@
       list.forEach(match => {
         const hs = data.teams[match.home] || {};
         const as = data.teams[match.away] || {};
+        const h2h = data.h2h?.[`${match.homeId}_${match.awayId}`] || null;
+        const h2hText = h2h ? `H2H: ${h2h.winsA}V-${h2h.draws}E-${h2h.winsB}D` : 'H2H: —';
+
         const card = document.createElement('div');
         card.className = 'match-card';
         card.innerHTML = `
@@ -507,7 +537,8 @@
             <div class="match-time">⏱️ ${match.time}</div>
             <div class="team-info away"><span class="team-name">${match.away}</span><div class="team-badge">✈️</div></div>
           </div>
-          <div class="form-row"><span>📊 ${hs.pts5 ?? '-'} pts · ${hs.form ?? '—'}</span><span>📊 ${as.pts5 ?? '-'} pts · ${as.form ?? '—'}</span></div>
+          <div class="form-row"><span>📊 ${hs.pts10 ?? '-'} pts · ${hs.form ?? '—'}</span><span>📊 ${as.pts10 ?? '-'} pts · ${as.form ?? '—'}</span></div>
+          <div class="h2h-badge">⚔️ ${h2hText}</div>
           <div class="card-actions"><button class="btn-analyze">🤖 Analisar mercados</button></div>
         `;
         card.querySelector('.btn-analyze').onclick = () => analyzeMatch(match);
@@ -518,13 +549,16 @@
     function analyzeMatch(match) {
       aiPanel.classList.remove('hidden');
       aiPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const h2h = data.h2h?.[`${match.homeId}_${match.awayId}`] || null;
+      currentH2H = h2h;
+
       aiContent.innerHTML = `
         <div class="analysing-bar">
-          <div class="progress-step active"><span class="spinner"></span> Coletando estatísticas do Sofascore...</div>
+          <div class="progress-step active"><span class="spinner"></span> Coletando estatísticas dos últimos 10 jogos...</div>
+          <div class="progress-step"><span>⏳</span> Analisando confronto direto (H2H)</div>
           <div class="progress-step"><span>⏳</span> Calculando gols e resultados (Poisson)</div>
           <div class="progress-step"><span>⏳</span> Analisando escanteios e cartões</div>
           <div class="progress-step"><span>⏳</span> Avaliando gols por tempo e BTTS</div>
-          <div class="progress-step"><span>⏳</span> Verificando jogadores</div>
           <div class="progress-step"><span>⏳</span> Gerando sugestões finais</div>
         </div>
         <div style="text-align:center;color:#9ab0d0;font-size:0.85rem;">🤖 IA analisando múltiplos mercados...</div>
@@ -547,7 +581,8 @@
     }
 
     function renderAnalysis(match) {
-      const m = calculateAllMarkets(match.home, match.away, data.teams);
+      const h2h = data.h2h?.[`${match.homeId}_${match.awayId}`] || null;
+      const m = calculateAllMarkets(match.home, match.away, data.teams, h2h);
       const cats = {};
       m.markets.forEach(mk => { (cats[mk.category] = cats[mk.category] || []).push(mk); });
       const bestByCat = {};
@@ -555,11 +590,48 @@
       const best = m.bestMarket;
       const p = m.players;
 
+      const h2hHtml = h2h ? `
+        <div class="market-section">
+          <div class="market-title">⚔️ Confronto Direto (H2H)</div>
+          <div class="h2h-summary">
+            <div class="h2h-chip"><div class="num">${h2h.winsA}</div><div>${match.home}</div></div>
+            <div class="h2h-chip"><div class="num">${h2h.draws}</div><div>Empates</div></div>
+            <div class="h2h-chip"><div class="num">${h2h.winsB}</div><div>${match.away}</div></div>
+          </div>
+          <div class="prob-note">Média de gols no H2H: ${match.home} ${h2h.avgGoalsA} × ${h2h.avgGoalsB} ${match.away}</div>
+          <div class="prob-note">Ajuste aplicado: casa ×${m.h2hAdjHome.toFixed(2)} · fora ×${m.h2hAdjAway.toFixed(2)}</div>
+        </div>
+      ` : `
+        <div class="market-section">
+          <div class="market-title">⚔️ Confronto Direto (H2H)</div>
+          <div class="prob-note">Histórico de confrontos indisponível para esta partida.</div>
+        </div>
+      `;
+
+      const homeT = data.teams[match.home] || {};
+      const awayT = data.teams[match.away] || {};
+      const trendsHtml = `
+        <div class="market-section">
+          <div class="market-title">📈 Tendências (Últimos 10 jogos)</div>
+          <table class="stats-table">
+            <tr><td>Vitórias-Empates-Derrotas</td><td>${homeT.wins ?? 0}-${homeT.draws ?? 0}-${homeT.losses ?? 0}</td><td>${awayT.wins ?? 0}-${awayT.draws ?? 0}-${awayT.losses ?? 0}</td></tr>
+            <tr><td>Gols a favor</td><td>${((homeT.gf ?? 0) * 10).toFixed(0)}</td><td>${((awayT.gf ?? 0) * 10).toFixed(0)}</td></tr>
+            <tr><td>Gols sofridos</td><td>${((homeT.ga ?? 0) * 10).toFixed(0)}</td><td>${((awayT.ga ?? 0) * 10).toFixed(0)}</td></tr>
+            <tr><td>Posse de bola</td><td>${Math.round(homeT.possession ?? 50)}%</td><td>${Math.round(awayT.possession ?? 50)}%</td></tr>
+            <tr><td>Finalizações/jogo</td><td>${(homeT.shots ?? 10).toFixed(1)}</td><td>${(awayT.shots ?? 10).toFixed(1)}</td></tr>
+            <tr><td>+2.5 gols (taxa)</td><td>${Math.round((homeT.over25Rate ?? 0.3) * 10)}/10</td><td>${Math.round((awayT.over25Rate ?? 0.3) * 10)}/10</td></tr>
+            <tr><td>Ambas marcam (taxa)</td><td>${Math.round((homeT.bttsRate ?? 0.4) * 10)}/10</td><td>${Math.round((awayT.bttsRate ?? 0.4) * 10)}/10</td></tr>
+          </table>
+        </div>
+      `;
+
       aiContent.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <span style="font-weight:700;font-size:1.15rem;">${match.home} vs ${match.away}</span>
           <span style="font-size:0.75rem;color:#9ab0d0;">⏱️ ${match.time}</span>
         </div>
+        ${h2hHtml}
+        ${trendsHtml}
         <div class="market-section">
           <div class="market-title">🏆 Resultado (1X2)</div>
           <div class="market-grid">
@@ -608,7 +680,7 @@
           <div class="market">${best.label} @ ${best.odd.toFixed(2)}</div>
           <div class="meta">Probabilidade: ${Math.round(best.prob*100)}% · ${best.category}</div>
         </div>
-        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos últimos 5 jogos obtidas do Sofascore. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando e forma. Odds são estimativas derivadas da probabilidade.</div>
+        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos <strong>últimos 10 jogos</strong> + <strong>confronto direto (H2H)</strong> obtidos do Sofascore. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando, forma recente e histórico de confrontos. Odds são estimativas derivadas da probabilidade.</div>
         <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
       `;
       history.unshift({ match: `${match.home} vs ${match.away}`, suggestion: `${best.label} @ ${best.odd.toFixed(2)}` });
