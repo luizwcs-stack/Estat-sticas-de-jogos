@@ -37,7 +37,6 @@
     .source-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-elev); border: 1px solid var(--border-dim); padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; color: var(--text-secondary); margin-bottom: 8px; }
     .source-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 
-    /* Seletor cascata (estilo Stake) */
     .selector-bar { display: flex; gap: 6px; margin: 6px 0 10px; }
     .selector-btn {
       flex: 1; background: var(--bg-elev); border: 1px solid var(--border-dim);
@@ -189,7 +188,6 @@
       <button class="date-today" id="todayBtn">Hoje</button>
     </div>
 
-    <!-- Seletor em cascata: País → Campeonato -->
     <div class="selector-bar">
       <button class="selector-btn" id="countrySelectorBtn">
         <span id="countrySelectorLabel">🌍 País</span>
@@ -231,7 +229,7 @@
     // ============================================================
     // CONFIGURAÇÃO
     // ============================================================
-    const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd;
+    const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd';
     const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
     const PROXIES = [
       { name: 'allorigins', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
@@ -240,13 +238,13 @@
     ];
     const SOFA_BASE = 'https://www.sofascore.com/api/v1';
     const FETCH_TIMEOUT = 8000;
-    const CACHE_KEY_PREFIX = 'apostaia_cache_v14_';
+    const CACHE_KEY_PREFIX = 'apostaia_cache_v15_';
     const ODDS_CACHE_KEY = 'apostaia_odds_v2_';
     const ODDS_CACHE_TTL = 6 * 60 * 60 * 1000;
     const CALIB_KEY = 'apostaia_calibration_v3';
 
     // ============================================================
-    // PAÍSES E CAMPEONATOS (cascata)
+    // PAÍSES E CAMPEONATOS
     // ============================================================
     const COUNTRIES = [
       { id: 'bra', name: 'Brasil', flag: '🇧🇷' },
@@ -293,7 +291,6 @@
       ]
     };
 
-    // Lista achatada apenas para compatibilidade com o resto do código
     const LEAGUES_APIF = Object.values(LEAGUES_BY_COUNTRY).flat();
 
     // ============================================================
@@ -1259,7 +1256,7 @@
           currentLeague = l;
           leagueSelectorLabel.textContent = l.name;
           leagueDropdown.classList.add('hidden');
-          renderMatches();
+          if (data && data.matches) renderMatches();
         };
         leagueDropdown.appendChild(item);
       });
@@ -1288,33 +1285,98 @@
     });
 
     // ============================================================
-    // CARREGAR
+    // CARREGAR (BLINDADA)
     // ============================================================
     async function loadMatchesForDate(dateStr) {
-      matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Buscando jogos de ' + formatDateBR(dateStr) + '...</div>';
-
-      const cached = getCachedDate(dateStr);
-      if (cached && cached.data) {
-        data = cached.data;
-        sourceInfo.textContent = `${data.source || 'Cache'} · ${formatDateBR(dateStr)} (cache)`;
-        if (currentLeague) renderMatches();
+      if (currentLeague) {
+        matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Buscando jogos de ' + formatDateBR(dateStr) + '...</div>';
+      } else {
+        matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#8b9bb4;font-size:0.9rem;">Selecione um país e um campeonato para ver os jogos.</div>`;
       }
 
-      if (API_FOOTBALL_KEY && API_FOOTBALL_KEY !== 'SUA_CHAVE_AQUI') {
+      try {
+        const cached = getCachedDate(dateStr);
+        if (cached && cached.data) {
+          data = cached.data;
+          sourceInfo.textContent = `${data.source || 'Cache'} · ${formatDateBR(dateStr)} (cache)`;
+          if (currentLeague) renderMatches();
+        }
+
+        // 1) API-Football
+        if (API_FOOTBALL_KEY && API_FOOTBALL_KEY !== 'SUA_CHAVE_AQUI') {
+          try {
+            const result = await fetchMatchesByDateAPIF(dateStr);
+            const { matchesByLeague, teamIds } = result;
+
+            const teams = {};
+            const uniqueIds = teamIds.slice(0, 30);
+
+            await Promise.all(uniqueIds.map(async id => {
+              let teamName = null, isHome = false;
+              Object.values(matchesByLeague).flat().forEach(m => {
+                if (m.homeId === id) { teamName = m.home; isHome = true; }
+                if (m.awayId === id) { teamName = m.away; isHome = false; }
+              });
+              const stats = await fetchTeamStatsAPIF(id, teamName, isHome, [], []);
+              if (stats) teams[id] = stats;
+            }));
+
+            const h2hMap = {};
+            const matchList = Object.values(matchesByLeague).flat().slice(0, 12);
+            await Promise.all(matchList.map(async m => {
+              if (m.homeId && m.awayId) {
+                const h2h = await fetchH2HAPIF(m.homeId, m.awayId);
+                if (h2h) h2hMap[`${m.homeId}_${m.awayId}`] = h2h;
+              }
+            }));
+
+            const newData = {
+              source: 'API-Football',
+              updated_at: new Date().toISOString(),
+              leagues: LEAGUES_APIF,
+              teams: {}, matches: matchesByLeague, h2h: h2hMap
+            };
+
+            const nameMap = {};
+            Object.values(matchesByLeague).flat().forEach(m => {
+              if (m.homeId) nameMap[m.homeId] = m.home;
+              if (m.awayId) nameMap[m.awayId] = m.away;
+            });
+            uniqueIds.forEach(id => {
+              const name = nameMap[id];
+              if (name && teams[id]) newData.teams[name] = teams[id];
+            });
+
+            Object.values(matchesByLeague).flat().forEach(m => {
+              if (!newData.teams[m.home]) newData.teams[m.home] = getDeterministicStats(m.home, true);
+              if (!newData.teams[m.away]) newData.teams[m.away] = getDeterministicStats(m.away, false);
+            });
+
+            const total = Object.values(matchesByLeague).reduce((s, arr) => s + arr.length, 0);
+            if (total > 0) {
+              data = newData;
+              saveCacheDate(dateStr, { data: newData, savedAt: Date.now() });
+              sourceInfo.textContent = `API-Football · ${total} jogos em ${formatDateBR(dateStr)}`;
+              if (currentLeague) renderMatches();
+              return;
+            }
+          } catch (e) { console.warn('API-Football falhou:', e.message); }
+        }
+
+        // 2) Sofascore via proxies
         try {
-          const result = await fetchMatchesByDateAPIF(dateStr);
+          const result = await fetchMatchesByDateSofa(dateStr);
           const { matchesByLeague, teamIds } = result;
 
           const teams = {};
           const uniqueIds = teamIds.slice(0, 30);
-
           await Promise.all(uniqueIds.map(async id => {
             let teamName = null, isHome = false;
             Object.values(matchesByLeague).flat().forEach(m => {
               if (m.homeId === id) { teamName = m.home; isHome = true; }
               if (m.awayId === id) { teamName = m.away; isHome = false; }
             });
-            const stats = await fetchTeamStatsAPIF(id, teamName, isHome, [], []);
+            const stats = await fetchTeamStatsSofa(id, teamName, isHome, [], []);
             if (stats) teams[id] = stats;
           }));
 
@@ -1322,13 +1384,13 @@
           const matchList = Object.values(matchesByLeague).flat().slice(0, 12);
           await Promise.all(matchList.map(async m => {
             if (m.homeId && m.awayId) {
-              const h2h = await fetchH2HAPIF(m.homeId, m.awayId);
+              const h2h = await fetchH2HSofa(m.homeId, m.awayId);
               if (h2h) h2hMap[`${m.homeId}_${m.awayId}`] = h2h;
             }
           }));
 
           const newData = {
-            source: 'API-Football',
+            source: 'Sofascore',
             updated_at: new Date().toISOString(),
             leagues: LEAGUES_APIF,
             teams: {}, matches: matchesByLeague, h2h: h2hMap
@@ -1353,100 +1415,51 @@
           if (total > 0) {
             data = newData;
             saveCacheDate(dateStr, { data: newData, savedAt: Date.now() });
-            sourceInfo.textContent = `API-Football · ${total} jogos em ${formatDateBR(dateStr)}`;
+            sourceInfo.textContent = `Sofascore · ${total} jogos em ${formatDateBR(dateStr)}`;
             if (currentLeague) renderMatches();
-            else matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um país e um campeonato para ver os jogos.</div>`;
             return;
           }
-        } catch (e) { console.warn('API-Football falhou:', e.message); }
-      }
+        } catch (e) { console.warn('Sofascore falhou:', e.message); }
 
-      try {
-        const result = await fetchMatchesByDateSofa(dateStr);
-        const { matchesByLeague, teamIds } = result;
-
-        const teams = {};
-        const uniqueIds = teamIds.slice(0, 30);
-        await Promise.all(uniqueIds.map(async id => {
-          let teamName = null, isHome = false;
-          Object.values(matchesByLeague).flat().forEach(m => {
-            if (m.homeId === id) { teamName = m.home; isHome = true; }
-            if (m.awayId === id) { teamName = m.away; isHome = false; }
-          });
-          const stats = await fetchTeamStatsSofa(id, teamName, isHome, [], []);
-          if (stats) teams[id] = stats;
-        }));
-
-        const h2hMap = {};
-        const matchList = Object.values(matchesByLeague).flat().slice(0, 12);
-        await Promise.all(matchList.map(async m => {
-          if (m.homeId && m.awayId) {
-            const h2h = await fetchH2HSofa(m.homeId, m.awayId);
-            if (h2h) h2hMap[`${m.homeId}_${m.awayId}`] = h2h;
-          }
-        }));
-
-        const newData = {
-          source: 'Sofascore',
-          updated_at: new Date().toISOString(),
-          leagues: LEAGUES_APIF,
-          teams: {}, matches: matchesByLeague, h2h: h2hMap
-        };
-
-        const nameMap = {};
-        Object.values(matchesByLeague).flat().forEach(m => {
-          if (m.homeId) nameMap[m.homeId] = m.home;
-          if (m.awayId) nameMap[m.awayId] = m.away;
-        });
-        uniqueIds.forEach(id => {
-          const name = nameMap[id];
-          if (name && teams[id]) newData.teams[name] = teams[id];
-        });
-
-        Object.values(matchesByLeague).flat().forEach(m => {
-          if (!newData.teams[m.home]) newData.teams[m.home] = getDeterministicStats(m.home, true);
-          if (!newData.teams[m.away]) newData.teams[m.away] = getDeterministicStats(m.away, false);
-        });
-
-        const total = Object.values(matchesByLeague).reduce((s, arr) => s + arr.length, 0);
-        if (total > 0) {
-          data = newData;
-          saveCacheDate(dateStr, { data: newData, savedAt: Date.now() });
-          sourceInfo.textContent = `Sofascore · ${total} jogos em ${formatDateBR(dateStr)}`;
+        // 3) Fallback local
+        if (!cached) {
+          data = getFallbackData(dateStr);
+          sourceInfo.textContent = 'Fallback local (sem conexão com as APIs)';
           if (currentLeague) renderMatches();
-          else matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um país e um campeonato para ver os jogos.</div>`;
-          return;
+          else matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#8b9bb4;font-size:0.9rem;">Selecione um país e um campeonato para ver os jogos.</div>`;
+        } else {
+          sourceInfo.textContent = `${cached.data.source || 'Cache'} · ${formatDateBR(dateStr)} (modo offline)`;
+          if (currentLeague) renderMatches();
         }
-      } catch (e) { console.warn('Sofascore falhou:', e.message); }
-
-      if (!cached) {
+      } catch (e) {
+        console.error('Erro inesperado em loadMatchesForDate:', e);
         data = getFallbackData(dateStr);
-        sourceInfo.textContent = 'Fallback local (sem conexão com as APIs)';
+        sourceInfo.textContent = 'Fallback local (erro na API)';
         if (currentLeague) renderMatches();
-        else matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um país e um campeonato para ver os jogos.</div>`;
-      } else {
-        sourceInfo.textContent = `${cached.data.source || 'Cache'} · ${formatDateBR(dateStr)} (modo offline)`;
       }
     }
 
+    // ============================================================
+    // RENDERIZAÇÃO
+    // ============================================================
     function renderMatches() {
       matchesEl.innerHTML = '';
       if (!currentLeague) {
         matchesEl.innerHTML = `<div style="text-align:center;padding:24px;color:#8b9bb4;font-size:0.9rem;">Escolha um campeonato para ver os jogos.</div>`;
         return;
       }
-      let list = data.matches[currentLeague.id] || [];
+      let list = (data && data.matches && data.matches[currentLeague.id]) || [];
       if (!list.length) {
         matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#8b9bb4;font-size:0.9rem;">Nenhuma partida em ${formatDateBR(selectedDate)} neste campeonato.</div>`;
         return;
       }
 
       const enriched = list.map(match => {
-        const hs = data.teams[match.home] || getDeterministicStats(match.home, true);
-        const as = data.teams[match.away] || getDeterministicStats(match.away, false);
+        const hs = (data.teams && data.teams[match.home]) || getDeterministicStats(match.home, true);
+        const as = (data.teams && data.teams[match.away]) || getDeterministicStats(match.away, false);
         const h2h = data.h2h && data.h2h[`${match.homeId}_${match.awayId}`];
         const alerts = detectContextAlerts(hs, as, h2h);
-        const m = calculateAllMarkets(match.home, match.away, data.teams, h2h);
+        const m = calculateAllMarkets(match.home, match.away, data.teams || {}, h2h);
         return {
           match, hs, as, h2h, alerts, m,
           confidence: m.confidence,
@@ -1602,10 +1615,10 @@
 
     function renderAnalysis(match, marketOdds) {
       const h2h = data.h2h && data.h2h[`${match.homeId}_${match.awayId}`];
-      const m = calculateAllMarkets(match.home, match.away, data.teams, h2h, marketOdds);
+      const m = calculateAllMarkets(match.home, match.away, data.teams || {}, h2h, marketOdds);
 
-      const homeT = data.teams[match.home] || getDeterministicStats(match.home, true);
-      const awayT = data.teams[match.away] || getDeterministicStats(match.away, false);
+      const homeT = (data.teams && data.teams[match.home]) || getDeterministicStats(match.home, true);
+      const awayT = (data.teams && data.teams[match.away]) || getDeterministicStats(match.away, false);
 
       const alerts = detectContextAlerts(homeT, awayT, h2h);
       let confidence = m.confidence;
@@ -1827,6 +1840,7 @@
       input.value = selectedDate;
       input.addEventListener('change', () => {
         selectedDate = input.value || new Date().toISOString().slice(0,10);
+        input.value = selectedDate;
         loadMatchesForDate(selectedDate);
       });
 
@@ -1848,13 +1862,27 @@
     }
 
     async function init() {
+      data = {
+        source: '—',
+        updated_at: new Date().toISOString(),
+        leagues: LEAGUES_APIF,
+        teams: {},
+        matches: {},
+        h2h: {}
+      };
+
       setupDatePicker();
-      // Começa com Brasil selecionado por padrão, mas campeonato vazio até o usuário escolher
+      matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#8b9bb4;font-size:0.9rem;">Selecione um país e um campeonato para ver os jogos.</div>`;
+
       currentCountry = COUNTRIES[0];
       countrySelectorLabel.textContent = `${currentCountry.flag} ${currentCountry.name}`;
       leagueSelectorBtn.disabled = false;
+      leagueSelectorLabel.textContent = '🏆 Campeonato';
 
-      await loadMatchesForDate(selectedDate);
+      loadMatchesForDate(selectedDate).catch(e => {
+        console.warn('Falha ao carregar jogos do dia:', e);
+        sourceInfo.textContent = 'Erro ao carregar dados';
+      });
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW falhou:', e));
