@@ -1,0 +1,26 @@
+name: Atualizar dados do Sofascore
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # todo dia às 06:00 UTC (03:00 BRT)
+  workflow_dispatch:       # permite rodar manualmente
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rodar scraper
+        run: python scraper/scrape.py
+      - name: Commit do JSON atualizado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/sofascore.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: atualiza dados do Sofascore"
+          git push
