@@ -1,1 +1,31 @@
-{}
+{
+  "source": "Sofascore",
+  "updated_at": "2026-12-20T03:00:00Z",
+  "leagues": [
+    { "id": "bra_a", "name": "Brasileirão Série A", "flag": "🇧🇷" },
+    { "id": "premier", "name": "Premier League", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
+    { "id": "laliga", "name": "La Liga", "flag": "🇪🇸" }
+  ],
+  "teams": {
+    "Flamengo": { "gf": 2.1, "ga": 0.9, "pts5": 12, "homeBoost": 1.28, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "topScorer": { "name": "Pedro", "goals": 8 }, "topAssister": { "name": "Arrascaeta", "assists": 5 } },
+    "Palmeiras": { "gf": 1.8, "ga": 0.8, "pts5": 11, "homeBoost": 1.30, "form": "V E V V D", "cornersFor": 6.2, "cornersAgainst": 4.5, "yellows": 2.3, "topScorer": { "name": "Flaco López", "goals": 7 }, "topAssister": { "name": "Raphael Veiga", "assists": 4 } },
+    "São Paulo": { "gf": 1.4, "ga": 1.3, "pts5": 7, "homeBoost": 1.15, "form": "E D V E V", "cornersFor": 5.4, "cornersAgainst": 5.0, "yellows": 2.5, "topScorer": { "name": "Calleri", "goals": 5 }, "topAssister": { "name": "Luciano", "assists": 3 } },
+    "Corinthians": { "gf": 1.2, "ga": 1.4, "pts5": 6, "homeBoost": 1.10, "form": "D E D V E", "cornersFor": 5.0, "cornersAgainst": 5.5, "yellows": 2.8, "topScorer": { "name": "Yuri Alberto", "goals": 4 }, "topAssister": { "name": "Rodrigo Garro", "assists": 3 } },
+    "Arsenal": { "gf": 1.9, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V E V V D", "cornersFor": 6.8, "cornersAgainst": 4.0, "yellows": 2.0, "topScorer": { "name": "Saka", "goals": 8 }, "topAssister": { "name": "Ødegaard", "assists": 5 } },
+    "Chelsea": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.9, "cornersAgainst": 4.8, "yellows": 2.4, "topScorer": { "name": "Palmer", "goals": 7 }, "topAssister": { "name": "Enzo", "assists": 3 } },
+    "Real Madrid": { "gf": 2.1, "ga": 0.9, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 6.5, "cornersAgainst": 4.3, "yellows": 2.0, "topScorer": { "name": "Mbappé", "goals": 10 }, "topAssister": { "name": "Vinicius", "assists": 5 } },
+    "Barcelona": { "gf": 1.9, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V D V", "cornersFor": 6.2, "cornersAgainst": 4.6, "yellows": 2.2, "topScorer": { "name": "Lewandowski", "goals": 9 }, "topAssister": { "name": "Lamine Yamal", "assists": 5 } }
+  },
+  "matches": {
+    "bra_a": [
+      { "home": "Flamengo", "away": "Palmeiras", "time": "16:00" },
+      { "home": "São Paulo", "away": "Corinthians", "time": "18:30" }
+    ],
+    "premier": [
+      { "home": "Arsenal", "away": "Chelsea", "time": "15:00" }
+    ],
+    "laliga": [
+      { "home": "Real Madrid", "away": "Barcelona", "time": "16:00" }
+    ]
+  }
+}
