@@ -140,7 +140,6 @@
     // ============================================================
     const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd'; // <-- coloque sua chave do API-Football aqui
     const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
-    const WORKER_URL = 'https://apostaia-proxy.luizwcs.workers.dev';
     const PROXIES = [
       { name: 'allorigins', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
       { name: 'corsproxy', build: (u) => 'https://corsproxy.io/?' + encodeURIComponent(u) },
@@ -178,7 +177,7 @@
     }
 
     // ============================================================
-    // FETCH
+    // FETCH COM TIMEOUT
     // ============================================================
     function fetchTimeout(url, ms, headers = {}) {
       return new Promise((resolve, reject) => {
@@ -198,20 +197,19 @@
 
     function getDeterministicStats(teamName, isHome) {
       const h = hashStr(teamName || 'time');
-      const gf = 0.9 + (h % 130) / 100;        // 0.9 a 2.2
-      const ga = 0.7 + ((h >> 3) % 110) / 100; // 0.7 a 1.8
-      const pts = 6 + ((h >> 6) % 18);         // 6 a 23
+      const gf = 0.9 + (h % 130) / 100;         // 0.9 a 2.2
+      const ga = 0.7 + ((h >> 3) % 110) / 100;  // 0.7 a 1.8
+      const pts = 6 + ((h >> 6) % 18);          // 6 a 23
       const cards = 1.8 + ((h >> 9) % 14) / 10; // 1.8 a 3.2
       const corners = 4.5 + ((h >> 12) % 25) / 10; // 4.5 a 7.0
       const over25 = 0.25 + ((h >> 15) % 45) / 100;
       const btts = 0.3 + ((h >> 18) % 45) / 100;
+      const wins = Math.floor(pts / 3);
+      const draws = pts % 3;
       return {
-        gf: +gf.toFixed(2),
-        ga: +ga.toFixed(2),
+        gf: +gf.toFixed(2), ga: +ga.toFixed(2),
         pts10: pts, pts5: pts,
-        wins: Math.floor(pts / 3),
-        draws: pts % 3,
-        losses: 10 - Math.floor(pts / 3) - (pts % 3),
+        wins, draws, losses: Math.max(0, 10 - wins - draws),
         form: '—',
         homeBoost: isHome ? 1.18 + (gf * 0.05) : 1.12,
         cornersRate: +corners.toFixed(1),
@@ -219,7 +217,7 @@
         over25Rate: +over25.toFixed(2),
         bttsRate: +btts.toFixed(2),
         possession: 45 + (h % 25),
-        shots: 8 + (gf * 3),
+        shots: +(8 + gf * 3).toFixed(1),
         _source: 'estimado'
       };
     }
@@ -298,11 +296,9 @@
         const n = fixtures.length;
         const h = hashStr(teamName || String(teamId));
         return {
-          gf: +(gf / n).toFixed(2),
-          ga: +(ga / n).toFixed(2),
+          gf: +(gf / n).toFixed(2), ga: +(ga / n).toFixed(2),
           pts10: pts, pts5: pts,
-          wins, draws, losses,
-          form: form.join(' '),
+          wins, draws, losses, form: form.join(' '),
           homeBoost: isHome ? 1.18 + (gf / n) * 0.06 : 1.12,
           over25Rate: +(over25Count / n).toFixed(2),
           bttsRate: +(bttsCount / n).toFixed(2),
@@ -530,7 +526,6 @@
       const over15_2H = poissonAtLeast(2, lambda2H);
       const under05_2H = 1 - over05_2H;
 
-      // Escanteios e cartões variam por time (sem valor fixo)
       const cornersForHome = (home.cornersRate || 5.5);
       const cornersForAway = (away.cornersRate || 5.5);
       const lambdaCorners = cornersForHome + cornersForAway;
@@ -549,7 +544,6 @@
       const avgBttsRate = ((home.bttsRate || 0.4) + (away.bttsRate || 0.4)) / 2;
       const bttsAdjusted = btts * 0.6 + avgBttsRate * 0.4;
 
-      // Evita que cartões sejam sempre o "melhor" por serem calculados com lambda alto artificial
       const markets = [
         { id: '1x2_home', category: 'Resultado', label: 'Vitória Casa', prob: probHomeWin, odd: 1.50 + (1 - probHomeWin) * 2.0 },
         { id: '1x2_draw', category: 'Resultado', label: 'Empate', prob: probDraw, odd: 2.20 + (1 - probDraw) * 2.5 },
@@ -575,15 +569,27 @@
       ];
       markets.forEach(m => { m.odd = Math.round(m.odd * 100) / 100; });
 
-      // Escolhe o melhor mercado de forma ponderada (evita que "cartões" domine sempre)
-      const bestMarket = markets.reduce((a, b) => {
-        // Penaliza cartões e escanteios (probabilidade inflada por distribuição)
-        const weightA = (a.category === 'Cartões' || a.category === 'Escanteios') ? a.prob * 0.85 : a.prob;
-        const weightB = (b.category === 'Cartões' || b.category === 'Escanteios') ? b.prob * 0.85 : b.prob;
-        return weightA > weightB ? a : b;
-      });
+      // ============================================================
+      // ESCOLHA DO MELHOR MERCADO POR VALOR ESPERADO (EV)
+      // ============================================================
+      function scoreMarket(m) {
+        let ev = m.prob * m.odd;
+        if (m.odd < 1.45) ev *= 0.78;
+        else if (m.odd < 1.55) ev *= 0.88;
+        if (m.category === 'Cartões' || m.category === 'Escanteios') ev *= 0.92;
+        if (m.category === 'Resultado' || m.category === 'Total de Gols' || m.category === 'Ambas Marcam') ev *= 1.05;
+        return ev;
+      }
 
-      const confidence = Math.round(50 + bestMarket.prob * 45);
+      let bestMarket = markets[0];
+      let bestScore = scoreMarket(bestMarket);
+      for (let i = 1; i < markets.length; i++) {
+        const s = scoreMarket(markets[i]);
+        if (s > bestScore) { bestScore = s; bestMarket = markets[i]; }
+      }
+
+      const highestProbMarket = markets.reduce((a, b) => a.prob > b.prob ? a : b);
+      const confidence = Math.round(45 + bestMarket.prob * 50);
 
       return {
         lambdaHome: Math.round(lambdaHome * 100) / 100, lambdaAway: Math.round(lambdaAway * 100) / 100,
@@ -591,7 +597,7 @@
         lambda2H: Math.round(lambda2H * 100) / 100, lambdaCorners: Math.round(lambdaCorners * 100) / 100,
         lambdaYellows: Math.round(lambdaYellows * 100) / 100,
         homeWin: Math.round(probHomeWin * 100), draw: Math.round(probDraw * 100), awayWin: Math.round(probAwayWin * 100),
-        markets, bestMarket, confidence,
+        markets, bestMarket, highestProbMarket, confidence,
         homeForm: homePts, awayForm: awayPts,
         h2hAdjHome, h2hAdjAway,
         players: {
@@ -656,7 +662,6 @@
           const teams = {};
           const uniqueIds = teamIds.slice(0, 30);
           await Promise.all(uniqueIds.map(async id => {
-            // Encontra nome e se é casa/fora
             let teamName = null, isHome = false;
             Object.values(matchesByLeague).flat().forEach(m => {
               if (m.homeId === id) { teamName = m.home; isHome = true; }
@@ -692,7 +697,6 @@
             if (name && teams[id]) newData.teams[name] = teams[id];
           });
 
-          // Garante que todos os times das partidas tenham alguma estatística
           Object.values(matchesByLeague).flat().forEach(m => {
             if (!newData.teams[m.home]) newData.teams[m.home] = getDeterministicStats(m.home, true);
             if (!newData.teams[m.away]) newData.teams[m.away] = getDeterministicStats(m.away, false);
@@ -862,6 +866,7 @@
       const bestByCat = {};
       Object.keys(cats).forEach(c => bestByCat[c] = cats[c].reduce((a,b) => a.prob > b.prob ? a : b));
       const best = m.bestMarket;
+      const hp = m.highestProbMarket;
 
       const homeT = data.teams[match.home] || getDeterministicStats(match.home, true);
       const awayT = data.teams[match.away] || getDeterministicStats(match.away, false);
@@ -933,9 +938,13 @@
         </div>
         <div style="display:flex;justify-content:center;margin:14px 0;"><div class="confidence-badge">🤖 Confiança: <span style="color:#00e676;font-weight:800;">${m.confidence}%</span></div></div>
         <div class="suggested-bet">
-          <div class="label">🏅 Melhor sugestão</div>
+          <div class="label">🏅 Melhor sugestão (Valor Esperado)</div>
           <div class="market">${best.label} @ ${best.odd.toFixed(2)}</div>
           <div class="meta">Probabilidade: ${Math.round(best.prob*100)}% · ${best.category}</div>
+        </div>
+        <div class="explain-box" style="margin-top:6px;">
+          <strong>Maior probabilidade bruta:</strong> ${hp.label} (${Math.round(hp.prob*100)}%) @ ${hp.odd.toFixed(2)}<br>
+          <strong>Critério da sugestão:</strong> o algoritmo escolhe o mercado com melhor relação entre probabilidade e odd (Valor Esperado), evitando repetir sempre o mesmo mercado óbvio.
         </div>
         <div class="explain-box"><strong>Como calculamos:</strong> Médias dos <strong>últimos 10 jogos</strong> + <strong>H2H</strong> obtidos do Sofascore/API-Football (ou estimativa determinística por time se a API não retornar). Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando, forma recente e histórico de confrontos. Odds são estimativas derivadas da probabilidade.</div>
         <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
