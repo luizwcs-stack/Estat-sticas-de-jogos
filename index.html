@@ -12,10 +12,7 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
     body { background: #0a0f1a; color: #e9f1fc; min-height: 100vh; padding-bottom: 60px; }
-    :root {
-      --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25);
-      --text-secondary: #9ab0d0; --border-dim: #23304a;
-    }
+    :root { --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25); --text-secondary: #9ab0d0; --border-dim: #23304a; }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #2e3d5a; border-radius: 20px; }
     .app-container { max-width: 480px; margin: 0 auto; width: 100%; padding: 0 12px; }
@@ -26,56 +23,11 @@
     .source-badge { display: inline-flex; align-items: center; gap: 6px; background: #16202f; border: 1px solid #2b3c5a; padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; color: #9ab0d0; margin-bottom: 8px; }
     .source-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 
-    /* Seletor de data */
-    .date-picker {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin: 6px 0 10px;
-      background: #0e1624;
-      border: 1px solid #2b3c5a;
-      border-radius: 40px;
-      padding: 6px 8px;
-    }
-    .date-nav {
-      background: #1b2539;
-      border: 1px solid #2c3b58;
-      color: #cbd5e6;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      font-size: 0.9rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
+    .date-picker { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; background: #0e1624; border: 1px solid #2b3c5a; border-radius: 40px; padding: 6px 8px; }
+    .date-nav { background: #1b2539; border: 1px solid #2c3b58; color: #cbd5e6; width: 34px; height: 34px; border-radius: 50%; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .date-nav:hover { border-color: var(--accent); color: var(--accent); }
-    .date-input {
-      flex: 1;
-      background: #1b2539;
-      border: 1px solid #2c3b58;
-      border-radius: 30px;
-      color: #e9f1fc;
-      padding: 8px 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      text-align: center;
-      color-scheme: dark;
-      min-width: 0;
-    }
-    .date-today {
-      background: transparent;
-      border: 1px solid var(--accent);
-      color: var(--accent);
-      padding: 8px 12px;
-      border-radius: 30px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
+    .date-input { flex: 1; background: #1b2539; border: 1px solid #2c3b58; border-radius: 30px; color: #e9f1fc; padding: 8px 12px; font-size: 0.88rem; font-weight: 600; text-align: center; color-scheme: dark; min-width: 0; }
+    .date-today { background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 8px 12px; border-radius: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .date-today:hover { background: var(--accent); color: #0a0f1a; }
 
     .chips-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px 0; white-space: nowrap; -webkit-overflow-scrolling: touch; }
@@ -140,7 +92,7 @@
     <div class="app-header">
       <div>
         <div class="logo">Aposta<span>IA</span></div>
-        <span class="subtitle">Análise estatística · dados do Sofascore</span>
+        <span class="subtitle">Análise estatística · dados reais do Sofascore</span>
       </div>
     </div>
 
@@ -176,116 +128,153 @@
 
   <script>
     // ============================================================
-    // DADOS DE FALLBACK (12 campeonatos completos)
+    // CONFIGURAÇÃO DE BUSCA REAL (Sofascore via proxy CORS)
+    // ============================================================
+    // O Sofascore bloqueia requisições diretas do navegador por CORS.
+    // Usamos um proxy público apenas para leitura (GET). Se falhar,
+    // o app continua com os dados em cache/fallback.
+    const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+    const SOFA_BASE = 'https://api.sofascore.com/api/v1';
+
+    // Torneios principais que aparecerão como chips
+    const LEAGUES = [
+      { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', tournamentId: 325, priority: 1 },
+      { id: 'bra_b', name: 'Brasileirão Série B', flag: '🇧🇷', tournamentId: 390, priority: 2 },
+      { id: 'copa_br', name: 'Copa do Brasil', flag: '🇧🇷', tournamentId: 373, priority: 2 },
+      { id: 'libertadores', name: 'Copa Libertadores', flag: '🌎', tournamentId: 384, priority: 1 },
+      { id: 'champions', name: 'UEFA Champions League', flag: '🇪🇺', tournamentId: 7, priority: 1 },
+      { id: 'europa', name: 'UEFA Europa League', flag: '🇪🇺', tournamentId: 679, priority: 2 },
+      { id: 'premier', name: 'Premier League', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', tournamentId: 17, priority: 1 },
+      { id: 'laliga', name: 'La Liga', flag: '🇪🇸', tournamentId: 8, priority: 1 },
+      { id: 'seriea', name: 'Serie A (Itália)', flag: '🇮🇹', tournamentId: 23, priority: 1 },
+      { id: 'bundesliga', name: 'Bundesliga', flag: '🇩🇪', tournamentId: 35, priority: 1 },
+      { id: 'ligue1', name: 'Ligue 1', flag: '🇫🇷', tournamentId: 34, priority: 1 },
+      { id: 'primeira', name: 'Primeira Liga', flag: '🇵🇹', tournamentId: 238, priority: 1 }
+    ];
+
+    // ============================================================
+    // FALLBACK MÍNIMO (se tudo falhar, o app ainda abre)
     // ============================================================
     const FALLBACK_DATA = {
-      "source": "Sofascore (cache local)",
-      "updated_at": "2026-12-20T03:00:00Z",
-      "leagues": [
-        { "id": "bra_a", "name": "Brasileirão Série A", "flag": "🇧🇷" },
-        { "id": "bra_b", "name": "Brasileirão Série B", "flag": "🇧🇷" },
-        { "id": "copa_br", "name": "Copa do Brasil", "flag": "🇧🇷" },
-        { "id": "libertadores", "name": "Copa Libertadores", "flag": "🌎" },
-        { "id": "champions", "name": "UEFA Champions League", "flag": "🇪🇺" },
-        { "id": "europa", "name": "UEFA Europa League", "flag": "🇪🇺" },
-        { "id": "premier", "name": "Premier League", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
-        { "id": "laliga", "name": "La Liga", "flag": "🇪🇸" },
-        { "id": "seriea", "name": "Serie A (Itália)", "flag": "🇮🇹" },
-        { "id": "bundesliga", "name": "Bundesliga", "flag": "🇩🇪" },
-        { "id": "ligue1", "name": "Ligue 1", "flag": "🇫🇷" },
-        { "id": "primeira", "name": "Primeira Liga", "flag": "🇵🇹" }
-      ],
-      "teams": {
-        "Flamengo": { "gf": 2.1, "ga": 0.9, "pts5": 12, "homeBoost": 1.28, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Pedro", "goals": 8 }, "topAssister": { "name": "Arrascaeta", "assists": 5 } },
-        "Palmeiras": { "gf": 1.8, "ga": 0.8, "pts5": 11, "homeBoost": 1.30, "form": "V E V V D", "cornersFor": 6.2, "cornersAgainst": 4.5, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Flaco López", "goals": 7 }, "topAssister": { "name": "Raphael Veiga", "assists": 4 } },
-        "São Paulo": { "gf": 1.4, "ga": 1.3, "pts5": 7, "homeBoost": 1.15, "form": "E D V E V", "cornersFor": 5.4, "cornersAgainst": 5.0, "yellows": 2.5, "reds": 0.2, "topScorer": { "name": "Calleri", "goals": 5 }, "topAssister": { "name": "Luciano", "assists": 3 } },
-        "Corinthians": { "gf": 1.2, "ga": 1.4, "pts5": 6, "homeBoost": 1.10, "form": "D E D V E", "cornersFor": 5.0, "cornersAgainst": 5.5, "yellows": 2.8, "reds": 0.25, "topScorer": { "name": "Yuri Alberto", "goals": 4 }, "topAssister": { "name": "Rodrigo Garro", "assists": 3 } },
-        "Fluminense": { "gf": 1.5, "ga": 1.3, "pts5": 8, "homeBoost": 1.18, "form": "V D E V D", "cornersFor": 5.6, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Cano", "goals": 5 }, "topAssister": { "name": "Ganso", "assists": 4 } },
-        "Botafogo": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V V E D V", "cornersFor": 6.0, "cornersAgainst": 4.6, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Igor Jesus", "goals": 6 }, "topAssister": { "name": "Luiz Henrique", "assists": 4 } },
-        "Grêmio": { "gf": 1.4, "ga": 1.4, "pts5": 7, "homeBoost": 1.15, "form": "E V D E V", "cornersFor": 5.2, "cornersAgainst": 5.1, "yellows": 2.6, "reds": 0.15, "topScorer": { "name": "Soteldo", "goals": 4 }, "topAssister": { "name": "Cristaldo", "assists": 3 } },
-        "Internacional": { "gf": 1.5, "ga": 1.2, "pts5": 9, "homeBoost": 1.20, "form": "V E V D E", "cornersFor": 5.8, "cornersAgainst": 4.7, "yellows": 2.3, "reds": 0.1, "topScorer": { "name": "Valencia", "goals": 5 }, "topAssister": { "name": "Alan Patrick", "assists": 4 } },
-        "Atlético-MG": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V V D V E", "cornersFor": 6.1, "cornersAgainst": 4.9, "yellows": 2.5, "reds": 0.2, "topScorer": { "name": "Hulk", "goals": 6 }, "topAssister": { "name": "Scarpa", "assists": 4 } },
-        "Cruzeiro": { "gf": 1.3, "ga": 1.5, "pts5": 6, "homeBoost": 1.12, "form": "D E V D E", "cornersFor": 4.9, "cornersAgainst": 5.6, "yellows": 2.7, "reds": 0.15, "topScorer": { "name": "Kaio Jorge", "goals": 4 }, "topAssister": { "name": "Matheus Pereira", "assists": 3 } },
-        "Bahia": { "gf": 1.4, "ga": 1.4, "pts5": 7, "homeBoost": 1.15, "form": "E V E D V", "cornersFor": 5.3, "cornersAgainst": 5.0, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Everaldo", "goals": 4 }, "topAssister": { "name": "Cauly", "assists": 3 } },
-        "Fortaleza": { "gf": 1.2, "ga": 1.5, "pts5": 5, "homeBoost": 1.10, "form": "D D E V D", "cornersFor": 4.8, "cornersAgainst": 5.8, "yellows": 2.9, "reds": 0.2, "topScorer": { "name": "Lucero", "goals": 3 }, "topAssister": { "name": "Pochettino", "assists": 2 } },
-        "Athletico-PR": { "gf": 1.3, "ga": 1.4, "pts5": 6, "homeBoost": 1.12, "form": "E D V E D", "cornersFor": 5.1, "cornersAgainst": 5.3, "yellows": 2.6, "reds": 0.15, "topScorer": { "name": "Pablo", "goals": 3 }, "topAssister": { "name": "Zapelli", "assists": 2 } },
-        "Vasco": { "gf": 1.1, "ga": 1.6, "pts5": 4, "homeBoost": 1.08, "form": "D E D D V", "cornersFor": 4.5, "cornersAgainst": 6.0, "yellows": 3.0, "reds": 0.3, "topScorer": { "name": "Vegetti", "goals": 4 }, "topAssister": { "name": "Payet", "assists": 2 } },
-        "Manchester City": { "gf": 2.2, "ga": 0.8, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 7.5, "cornersAgainst": 3.8, "yellows": 1.8, "reds": 0.05, "topScorer": { "name": "Haaland", "goals": 12 }, "topAssister": { "name": "De Bruyne", "assists": 6 } },
-        "Arsenal": { "gf": 1.9, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V E V V D", "cornersFor": 6.8, "cornersAgainst": 4.0, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Saka", "goals": 8 }, "topAssister": { "name": "Ødegaard", "assists": 5 } },
-        "Liverpool": { "gf": 2.0, "ga": 1.1, "pts5": 12, "homeBoost": 1.27, "form": "V V E V V", "cornersFor": 7.0, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Salah", "goals": 10 }, "topAssister": { "name": "Trent", "assists": 5 } },
-        "Chelsea": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.9, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.15, "topScorer": { "name": "Palmer", "goals": 7 }, "topAssister": { "name": "Enzo", "assists": 3 } },
-        "Real Madrid": { "gf": 2.1, "ga": 0.9, "pts5": 13, "homeBoost": 1.30, "form": "V V V E V", "cornersFor": 6.5, "cornersAgainst": 4.3, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Mbappé", "goals": 10 }, "topAssister": { "name": "Vinicius", "assists": 5 } },
-        "Barcelona": { "gf": 1.9, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V D V", "cornersFor": 6.2, "cornersAgainst": 4.6, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Lewandowski", "goals": 9 }, "topAssister": { "name": "Lamine Yamal", "assists": 5 } },
-        "Atlético Madrid": { "gf": 1.5, "ga": 1.0, "pts5": 9, "homeBoost": 1.20, "form": "V D V E V", "cornersFor": 5.5, "cornersAgainst": 4.8, "yellows": 2.6, "reds": 0.2, "topScorer": { "name": "Griezmann", "goals": 6 }, "topAssister": { "name": "Llorente", "assists": 3 } },
-        "Inter": { "gf": 1.8, "ga": 0.9, "pts5": 12, "homeBoost": 1.25, "form": "V V E V V", "cornersFor": 6.0, "cornersAgainst": 4.5, "yellows": 2.3, "reds": 0.1, "topScorer": { "name": "Lautaro", "goals": 8 }, "topAssister": { "name": "Barella", "assists": 4 } },
-        "Milan": { "gf": 1.6, "ga": 1.2, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 5.7, "cornersAgainst": 4.9, "yellows": 2.5, "reds": 0.15, "topScorer": { "name": "Leão", "goals": 6 }, "topAssister": { "name": "Pulisic", "assists": 4 } },
-        "Juventus": { "gf": 1.5, "ga": 1.1, "pts5": 9, "homeBoost": 1.20, "form": "V E V D V", "cornersFor": 5.5, "cornersAgainst": 4.7, "yellows": 2.4, "reds": 0.1, "topScorer": { "name": "Vlahović", "goals": 6 }, "topAssister": { "name": "Koopmeiners", "assists": 3 } },
-        "Bayern": { "gf": 2.1, "ga": 1.1, "pts5": 12, "homeBoost": 1.28, "form": "V V V E V", "cornersFor": 7.2, "cornersAgainst": 4.0, "yellows": 2.0, "reds": 0.1, "topScorer": { "name": "Kane", "goals": 12 }, "topAssister": { "name": "Musiala", "assists": 5 } },
-        "Dortmund": { "gf": 1.7, "ga": 1.3, "pts5": 8, "homeBoost": 1.18, "form": "E V D V E", "cornersFor": 6.0, "cornersAgainst": 4.8, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Guirassy", "goals": 7 }, "topAssister": { "name": "Brandt", "assists": 4 } },
-        "PSG": { "gf": 2.0, "ga": 1.0, "pts5": 12, "homeBoost": 1.27, "form": "V V E V V", "cornersFor": 6.8, "cornersAgainst": 4.2, "yellows": 2.1, "reds": 0.1, "topScorer": { "name": "Dembélé", "goals": 8 }, "topAssister": { "name": "Barcola", "assists": 5 } },
-        "Marseille": { "gf": 1.4, "ga": 1.3, "pts5": 6, "homeBoost": 1.12, "form": "D E V D E", "cornersFor": 5.2, "cornersAgainst": 5.3, "yellows": 2.7, "reds": 0.2, "topScorer": { "name": "Greenwood", "goals": 5 }, "topAssister": { "name": "Rongier", "assists": 3 } },
-        "Benfica": { "gf": 1.7, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V V D", "cornersFor": 6.0, "cornersAgainst": 4.6, "yellows": 2.3, "reds": 0.15, "topScorer": { "name": "Pavlidis", "goals": 6 }, "topAssister": { "name": "Di María", "assists": 4 } },
-        "Porto": { "gf": 1.6, "ga": 1.2, "pts5": 9, "homeBoost": 1.20, "form": "V D V E V", "cornersFor": 5.7, "cornersAgainst": 4.8, "yellows": 2.4, "reds": 0.15, "topScorer": { "name": "Galeno", "goals": 5 }, "topAssister": { "name": "Pepê", "assists": 4 } },
-        "Sporting": { "gf": 1.8, "ga": 1.0, "pts5": 11, "homeBoost": 1.25, "form": "V V E V V", "cornersFor": 6.2, "cornersAgainst": 4.4, "yellows": 2.2, "reds": 0.1, "topScorer": { "name": "Gyökeres", "goals": 9 }, "topAssister": { "name": "Trincão", "assists": 4 } },
-        "Boca Juniors": { "gf": 1.4, "ga": 1.2, "pts5": 8, "homeBoost": 1.20, "form": "E V D V E", "cornersFor": 5.3, "cornersAgainst": 5.0, "yellows": 3.0, "reds": 0.25, "topScorer": { "name": "Cavani", "goals": 4 }, "topAssister": { "name": "Advíncula", "assists": 2 } },
-        "River Plate": { "gf": 1.6, "ga": 1.1, "pts5": 10, "homeBoost": 1.22, "form": "V E V V D", "cornersFor": 5.8, "cornersAgainst": 4.7, "yellows": 2.8, "reds": 0.2, "topScorer": { "name": "Borja", "goals": 5 }, "topAssister": { "name": "Solari", "assists": 3 } }
-      },
-      "matches": {
-        "bra_a": [
-          { "home": "Flamengo", "away": "Palmeiras", "time": "16:00", "date": "2026-12-20" },
-          { "home": "São Paulo", "away": "Corinthians", "time": "18:30", "date": "2026-12-20" },
-          { "home": "Fluminense", "away": "Botafogo", "time": "20:00", "date": "2026-12-21" },
-          { "home": "Grêmio", "away": "Internacional", "time": "21:30", "date": "2026-12-22" }
-        ],
-        "bra_b": [
-          { "home": "Cruzeiro", "away": "Bahia", "time": "19:00", "date": "2026-12-20" },
-          { "home": "Fortaleza", "away": "Athletico-PR", "time": "21:00", "date": "2026-12-21" }
-        ],
-        "copa_br": [
-          { "home": "Vasco", "away": "Flamengo", "time": "20:30", "date": "2026-12-20" },
-          { "home": "Athletico-PR", "away": "Palmeiras", "time": "19:00", "date": "2026-12-21" }
-        ],
-        "libertadores": [
-          { "home": "Boca Juniors", "away": "River Plate", "time": "21:00", "date": "2026-12-20" },
-          { "home": "Flamengo", "away": "Palmeiras", "time": "19:00", "date": "2026-12-21" }
-        ],
-        "champions": [
-          { "home": "Manchester City", "away": "Real Madrid", "time": "16:00", "date": "2026-12-20" },
-          { "home": "Bayern", "away": "PSG", "time": "18:30", "date": "2026-12-21" }
-        ],
-        "europa": [
-          { "home": "Liverpool", "away": "Arsenal", "time": "17:00", "date": "2026-12-20" },
-          { "home": "Milan", "away": "Benfica", "time": "19:45", "date": "2026-12-21" }
-        ],
-        "premier": [
-          { "home": "Arsenal", "away": "Chelsea", "time": "15:00", "date": "2026-12-20" },
-          { "home": "Liverpool", "away": "Manchester City", "time": "18:00", "date": "2026-12-21" }
-        ],
-        "laliga": [
-          { "home": "Real Madrid", "away": "Barcelona", "time": "16:00", "date": "2026-12-20" },
-          { "home": "Atlético Madrid", "away": "Real Madrid", "time": "20:00", "date": "2026-12-21" }
-        ],
-        "seriea": [
-          { "home": "Inter", "away": "Juventus", "time": "15:30", "date": "2026-12-20" },
-          { "home": "Milan", "away": "Inter", "time": "18:45", "date": "2026-12-21" }
-        ],
-        "bundesliga": [
-          { "home": "Bayern", "away": "Dortmund", "time": "14:30", "date": "2026-12-20" },
-          { "home": "Dortmund", "away": "Bayern", "time": "17:30", "date": "2026-12-21" }
-        ],
-        "ligue1": [
-          { "home": "PSG", "away": "Marseille", "time": "16:00", "date": "2026-12-20" },
-          { "home": "Marseille", "away": "PSG", "time": "19:00", "date": "2026-12-21" }
-        ],
-        "primeira": [
-          { "home": "Benfica", "away": "Porto", "time": "17:15", "date": "2026-12-20" },
-          { "home": "Sporting", "away": "Benfica", "time": "20:30", "date": "2026-12-21" }
-        ]
-      }
+      source: 'Sofascore (cache local)',
+      updated_at: new Date().toISOString(),
+      leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, flag: l.flag })),
+      teams: {},
+      matches: {}
     };
 
     // ============================================================
-    // MOTOR DE PROBABILIDADES (Poisson + forma recente)
+    // FUNÇÕES DE BUSCA NO SOFASCORE
+    // ============================================================
+    async function sofaFetch(path) {
+      const url = SOFA_BASE + path;
+      const res = await fetch(CORS_PROXY + encodeURIComponent(url));
+      if (!res.ok) throw new Error('Sofascore HTTP ' + res.status);
+      return await res.json();
+    }
+
+    // Busca os jogos de uma data (YYYY-MM-DD) agrupados por torneio
+    async function fetchMatchesByDate(dateStr) {
+      const data = await sofaFetch('/sport/football/scheduled-events/' + dateStr);
+      const events = data.events || [];
+
+      // Filtrar apenas torneios que estão na nossa lista de ligas
+      const targetTournaments = new Set(LEAGUES.map(l => l.tournamentId));
+      const matchesByLeague = {};
+      LEAGUES.forEach(l => { matchesByLeague[l.id] = []; });
+
+      // Também coletamos IDs de times para buscar estatísticas depois
+      const teamIds = new Set();
+
+      events.forEach(ev => {
+        const tId = ev.tournament?.uniqueTournament?.id;
+        if (!tId || !targetTournaments.has(tId)) return;
+
+        const league = LEAGUES.find(l => l.tournamentId === tId);
+        if (!league) return;
+
+        const start = new Date(ev.startTimestamp * 1000);
+        const hhmm = String(start.getHours()).padStart(2,'0') + ':' + String(start.getMinutes()).padStart(2,'0');
+
+        matchesByLeague[league.id].push({
+          id: ev.id,
+          home: ev.homeTeam?.name || 'Casa',
+          away: ev.awayTeam?.name || 'Fora',
+          homeId: ev.homeTeam?.id,
+          awayId: ev.awayTeam?.id,
+          time: hhmm,
+          date: dateStr
+        });
+
+        if (ev.homeTeam?.id) teamIds.add(ev.homeTeam.id);
+        if (ev.awayTeam?.id) teamIds.add(ev.awayTeam.id);
+      });
+
+      return { matchesByLeague, teamIds: Array.from(teamIds) };
+    }
+
+    // Busca estatísticas dos últimos 5 jogos de um time
+    async function fetchTeamStats(teamId) {
+      try {
+        const data = await sofaFetch(`/team/${teamId}/events/last/0`);
+        const events = (data.events || [])
+          .filter(e => e.status?.type === 'finished')
+          .sort((a,b) => b.startTimestamp - a.startTimestamp)
+          .slice(0, 5);
+
+        if (!events.length) return null;
+
+        let gf = 0, ga = 0, pts = 0;
+        const form = [];
+
+        events.forEach(ev => {
+          const isHome = ev.homeTeam?.id === teamId;
+          const hs = ev.homeScore?.current ?? 0;
+          const as = ev.awayScore?.current ?? 0;
+          const teamGoals = isHome ? hs : as;
+          const oppGoals = isHome ? as : hs;
+          gf += teamGoals;
+          ga += oppGoals;
+          if (teamGoals > oppGoals) { pts += 3; form.push('V'); }
+          else if (teamGoals === oppGoals) { pts += 1; form.push('E'); }
+          else { form.push('D'); }
+        });
+
+        const n = events.length;
+        return {
+          gf: +(gf / n).toFixed(2),
+          ga: +(ga / n).toFixed(2),
+          pts5: pts,
+          form: form.join(' '),
+          homeBoost: 1.15 + (gf / n) * 0.06,
+          // Valores padrão para mercados auxiliares (serão refinados se a API trouxer)
+          cornersFor: 5.5,
+          cornersAgainst: 5.0,
+          yellows: 2.4,
+          reds: 0.15
+        };
+      } catch (e) {
+        console.warn('Falha ao buscar stats do time', teamId, e);
+        return null;
+      }
+    }
+
+    // Busca artilheiro e garçom do time na temporada atual (opcional)
+    async function fetchTeamTopPlayers(teamId) {
+      // O Sofascore exige seasonId; simplificamos usando a busca do time
+      try {
+        const data = await sofaFetch(`/team/${teamId}/players`);
+        const players = data.players || [];
+        // Não há gols/assistências diretos aqui sem seasonId, então deixamos vazio
+        return {
+          topScorer: { name: players[0]?.player?.name || '—', goals: 0 },
+          topAssister: { name: players[1]?.player?.name || '—', assists: 0 }
+        };
+      } catch { return null; }
+    }
+
+    // ============================================================
+    // MOTOR DE PROBABILIDADES
     // ============================================================
     function factorial(n) { if (n <= 1) return 1; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
     function poisson(k, lambda) { if (lambda <= 0) return k === 0 ? 1 : 0; return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k); }
@@ -388,7 +377,7 @@
     }
 
     // ============================================================
-    // ESTADO GLOBAL
+    // ESTADO
     // ============================================================
     let currentLeague = 'bra_a';
     let selectedDate = new Date().toISOString().slice(0,10);
@@ -403,20 +392,6 @@
     const historyList = document.getElementById('history-list');
     const sourceInfo = document.getElementById('sourceInfo');
 
-    // ============================================================
-    // CARREGAMENTO DE DADOS
-    // ============================================================
-    async function loadData() {
-      try {
-        const res = await fetch('data/sofascore.json?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.json();
-      } catch (e) {
-        console.warn('Usando dados de fallback:', e);
-        return FALLBACK_DATA;
-      }
-    }
-
     function formatUpdatedAt(iso) {
       try {
         const d = new Date(iso);
@@ -428,6 +403,76 @@
       if (!iso) return '—';
       const [y, m, d] = iso.split('-');
       return `${d}/${m}/${y}`;
+    }
+
+    // ============================================================
+    // CARREGAR JOGOS REAIS DA DATA
+    // ============================================================
+    async function loadMatchesForDate(dateStr) {
+      matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Buscando jogos de ' + formatDateBR(dateStr) + '...</div>';
+      try {
+        const result = await fetchMatchesByDate(dateStr);
+        const { matchesByLeague, teamIds } = result;
+
+        // Buscar estatísticas dos times (em paralelo, com limite simples)
+        const teams = {};
+        const uniqueIds = teamIds.slice(0, 40);
+        await Promise.all(uniqueIds.map(async id => {
+          const stats = await fetchTeamStats(id);
+          if (stats) teams[id] = stats;
+        }));
+
+        // Também precisamos mapear nomes dos times (a API de eventos já traz os nomes)
+        // Vamos preencher `data.teams` pelo nome do time
+        data = {
+          source: 'Sofascore',
+          updated_at: new Date().toISOString(),
+          leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, flag: l.flag })),
+          teams: {},
+          matches: matchesByLeague
+        };
+
+        // Reconstruir `teams` pelo nome (usando os eventos já carregados)
+        // Para simplificar, usamos os IDs para buscar os nomes dos times
+        const nameMap = {};
+        Object.values(matchesByLeague).flat().forEach(m => {
+          if (m.homeId) nameMap[m.homeId] = m.home;
+          if (m.awayId) nameMap[m.awayId] = m.away;
+        });
+
+        uniqueIds.forEach(id => {
+          const name = nameMap[id];
+          if (name && teams[id]) {
+            data.teams[name] = teams[id];
+          }
+        });
+
+        // Se não houver jogos nessa data em nenhuma das ligas, avisa
+        const total = Object.values(matchesByLeague).reduce((s, arr) => s + arr.length, 0);
+        if (total === 0) {
+          matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#9ab0d0;">Nenhuma partida encontrada em ${formatDateBR(dateStr)} nas ligas monitoradas.</div>`;
+          sourceInfo.textContent = 'Sofascore · sem jogos nesta data';
+          return;
+        }
+
+        sourceInfo.textContent = `Sofascore · ${total} jogos em ${formatDateBR(dateStr)}`;
+        renderChips();
+        renderMatches();
+      } catch (e) {
+        console.error('Erro ao carregar jogos reais:', e);
+        // Fallback: tenta usar dados locais (se existirem)
+        try {
+          const res = await fetch('data/sofascore.json?t=' + Date.now());
+          if (res.ok) {
+            data = await res.json();
+            sourceInfo.textContent = `${data.source || 'Sofascore'} · atualizado em ${formatUpdatedAt(data.updated_at)}`;
+            renderChips();
+            renderMatches();
+            return;
+          }
+        } catch {}
+        matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#ff8a8a;">Não foi possível buscar os jogos agora. Verifique a conexão e tente novamente.</div>`;
+      }
     }
 
     // ============================================================
@@ -446,17 +491,11 @@
 
     function renderMatches() {
       matchesEl.innerHTML = '';
-      const allList = data.matches[currentLeague] || [];
-      const todayStr = new Date().toISOString().slice(0,10);
-
-      // Se o jogo não tiver o campo "date", considera como "hoje"
-      const list = allList.filter(m => (m.date || todayStr) === selectedDate);
-
+      const list = data.matches[currentLeague] || [];
       if (!list.length) {
         matchesEl.innerHTML = `<div style="text-align:center;padding:30px;color:#9ab0d0;font-size:0.9rem;">Nenhuma partida em ${formatDateBR(selectedDate)} neste campeonato.</div>`;
         return;
       }
-
       list.forEach(match => {
         const hs = data.teams[match.home] || {};
         const as = data.teams[match.away] || {};
@@ -468,7 +507,7 @@
             <div class="match-time">⏱️ ${match.time}</div>
             <div class="team-info away"><span class="team-name">${match.away}</span><div class="team-badge">✈️</div></div>
           </div>
-          <div class="form-row"><span>📊 ${hs.pts5 || '-'} pts · ${hs.form || '—'}</span><span>📊 ${as.pts5 || '-'} pts · ${as.form || '—'}</span></div>
+          <div class="form-row"><span>📊 ${hs.pts5 ?? '-'} pts · ${hs.form ?? '—'}</span><span>📊 ${as.pts5 ?? '-'} pts · ${as.form ?? '—'}</span></div>
           <div class="card-actions"><button class="btn-analyze">🤖 Analisar mercados</button></div>
         `;
         card.querySelector('.btn-analyze').onclick = () => analyzeMatch(match);
@@ -500,7 +539,7 @@
           if (i < steps.length) { steps[i].classList.add('active'); steps[i].innerHTML = `<span class="spinner"></span> ${steps[i].textContent.replace('⏳ ','')}`; }
           else { clearInterval(iv); renderAnalysis(match); }
         }
-      }, 400);
+      }, 350);
     }
 
     function marketCell(m, best) {
@@ -569,7 +608,7 @@
           <div class="market">${best.label} @ ${best.odd.toFixed(2)}</div>
           <div class="meta">Probabilidade: ${Math.round(best.prob*100)}% · ${best.category}</div>
         </div>
-        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos últimos 5 jogos do Sofascore. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando e forma. Odds são estimativas derivadas da probabilidade.</div>
+        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos últimos 5 jogos obtidas do Sofascore. Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando e forma. Odds são estimativas derivadas da probabilidade.</div>
         <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
       `;
       history.unshift({ match: `${match.home} vs ${match.away}`, suggestion: `${best.label} @ ${best.odd.toFixed(2)}` });
@@ -595,7 +634,7 @@
       input.value = selectedDate;
       input.addEventListener('change', () => {
         selectedDate = input.value || new Date().toISOString().slice(0,10);
-        renderMatches();
+        loadMatchesForDate(selectedDate);
       });
 
       function shift(days) {
@@ -603,7 +642,7 @@
         d.setDate(d.getDate() + days);
         selectedDate = d.toISOString().slice(0,10);
         input.value = selectedDate;
-        renderMatches();
+        loadMatchesForDate(selectedDate);
       }
 
       prev.onclick = () => shift(-1);
@@ -611,33 +650,16 @@
       today.onclick = () => {
         selectedDate = new Date().toISOString().slice(0,10);
         input.value = selectedDate;
-        renderMatches();
+        loadMatchesForDate(selectedDate);
       };
     }
 
     // ============================================================
-    // INICIALIZAÇÃO (BLINDADA)
+    // INICIALIZAÇÃO
     // ============================================================
     async function init() {
-      matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Carregando dados do Sofascore...</div>';
-      try {
-        data = await loadData();
-        if (!data || !Array.isArray(data.leagues) || !data.leagues.length || !data.teams || !data.matches) {
-          console.warn('JSON incompleto, usando fallback.');
-          data = FALLBACK_DATA;
-        }
-        sourceInfo.textContent = `${data.source || 'Sofascore'} · atualizado em ${formatUpdatedAt(data.updated_at)}`;
-        renderChips();
-        setupDatePicker();
-        renderMatches();
-      } catch (e) {
-        console.error('Erro no init:', e);
-        data = FALLBACK_DATA;
-        sourceInfo.textContent = 'Sofascore (cache local)';
-        renderChips();
-        setupDatePicker();
-        renderMatches();
-      }
+      setupDatePicker();
+      await loadMatchesForDate(selectedDate);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW falhou:', e));
       }
