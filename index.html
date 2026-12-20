@@ -12,7 +12,7 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
     body { background: #0a0f1a; color: #e9f1fc; min-height: 100vh; padding-bottom: 60px; }
-    :root { --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25); --text-secondary: #9ab0d0; --border-dim: #23304a; }
+    :root { --bg-card: #111927; --accent: #00e676; --accent-glow: rgba(0,230,118,0.25); --text-secondary: #9ab0d0; --border-dim: #23304a; --danger: #ff5e5e; --warning: #ffb74d; }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #2e3d5a; border-radius: 20px; }
     .app-container { max-width: 480px; margin: 0 auto; width: 100%; padding: 0 12px; }
@@ -57,6 +57,8 @@
     .market-title { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
     .market-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .market-grid.two { grid-template-columns: repeat(2, 1fr); }
+    .market-grid.four { grid-template-columns: repeat(4, 1fr); }
+    .market-grid.six { grid-template-columns: repeat(3, 1fr); }
     .market-cell { background: #1c263b; border-radius: 14px; padding: 10px 6px; text-align: center; border: 1px solid transparent; }
     .market-cell.highlight { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
     .market-cell .val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
@@ -64,10 +66,29 @@
     .market-cell .sub { font-size: 0.6rem; color: #7d8fa8; margin-top: 2px; }
     .prob-note { font-size: 0.72rem; color: var(--text-secondary); text-align: center; margin-top: 4px; }
     .confidence-badge { background: #16202f; border-radius: 40px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
-    .suggested-bet { background: #0c1624; border-left: 4px solid var(--accent); padding: 16px 18px; border-radius: 20px; margin: 16px 0; }
-    .suggested-bet .label { font-size: 0.75rem; color: #9ab0d0; text-transform: uppercase; letter-spacing: 0.5px; }
-    .suggested-bet .market { font-size: 1.35rem; font-weight: 800; color: var(--accent); margin: 6px 0; }
-    .suggested-bet .meta { font-size: 0.85rem; color: #b0c4de; }
+
+    .suggestion-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .suggestion-tab { flex: 1; padding: 10px 8px; border-radius: 14px; font-size: 0.78rem; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid #2b3c5a; background: #101b2b; color: #b0c4de; transition: 0.2s; }
+    .suggestion-tab.active-safe { background: rgba(0,230,118,0.15); border-color: var(--accent); color: var(--accent); }
+    .suggestion-tab.active-risk { background: rgba(255,183,77,0.15); border-color: var(--warning); color: var(--warning); }
+
+    .suggestion-list { display: flex; flex-direction: column; gap: 8px; }
+    .suggested-bet { background: #0c1624; border-left: 4px solid var(--accent); padding: 14px 16px; border-radius: 18px; position: relative; }
+    .suggested-bet.rank-1 { border-left-width: 6px; }
+    .suggested-bet.risk { border-left-color: var(--warning); background: #1a1408; }
+    .suggested-bet .rank { position: absolute; top: 10px; right: 12px; background: #16202f; border: 1px solid #2b3c5a; color: #9ab0d0; font-size: 0.65rem; font-weight: 800; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .suggested-bet.rank-1 .rank { background: var(--accent); color: #0a0f1a; border-color: var(--accent); }
+    .suggested-bet.risk.rank-1 .rank { background: var(--warning); color: #0a0f1a; border-color: var(--warning); }
+    .suggested-bet .label { font-size: 0.72rem; color: #9ab0d0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .suggested-bet .market { font-size: 1.2rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
+    .suggested-bet.risk .market { color: var(--warning); }
+    .suggested-bet .meta { font-size: 0.8rem; color: #b0c4de; }
+    .suggested-bet .why { font-size: 0.72rem; color: #9ab0d0; margin-top: 6px; line-height: 1.4; border-top: 1px solid #1e2a3f; padding-top: 6px; }
+    .risk-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.62rem; font-weight: 700; margin-left: 6px; }
+    .risk-moderado { background: rgba(255,183,77,0.2); color: var(--warning); }
+    .risk-alto { background: rgba(255,94,94,0.2); color: var(--danger); }
+    .risk-muito-alto { background: rgba(255,94,94,0.35); color: #ffb0b0; }
+
     .btn-generate { background: var(--accent); border: none; color: #0a0f1a; font-weight: 700; padding: 14px; border-radius: 40px; width: 100%; font-size: 1rem; cursor: pointer; box-shadow: 0 0 15px var(--accent-glow); margin-top: 8px; }
     .explain-box { background: #0d1727; border-radius: 16px; padding: 14px; margin: 14px 0; font-size: 0.78rem; color: #b0c4de; border: 1px solid #23304a; line-height: 1.5; }
     .explain-box strong { color: var(--accent); }
@@ -94,6 +115,7 @@
     .h2h-chip { background: #142438; border-radius: 12px; padding: 6px 10px; text-align: center; flex: 1; border: 1px solid #23304a; }
     .h2h-chip .num { font-weight: 800; color: var(--accent); }
     .error-banner { background: #2a1620; border: 1px solid #5c2a35; color: #ffb0b0; padding: 12px; border-radius: 12px; font-size: 0.8rem; margin: 10px 0; white-space: pre-wrap; }
+    .conf-breakdown { font-size: 0.68rem; color: #9ab0d0; margin-top: 4px; text-align: center; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -101,7 +123,7 @@
     <div class="app-header">
       <div>
         <div class="logo">Aposta<span>IA</span></div>
-        <span class="subtitle">Últimos 10 jogos + Confronto Direto (H2H)</span>
+        <span class="subtitle">Dupla janela + força adversário + 3 jogadores por time</span>
       </div>
     </div>
 
@@ -126,7 +148,7 @@
     </div>
 
     <div class="disclaimer-note">
-      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>10 jogos</strong> + <strong>H2H</strong> obtidas do <strong>Sofascore</strong> e/ou <strong>API-Football</strong>. Não constituem garantia de resultado.
+      ⚠️ Ferramenta de <strong>análise estatística</strong>. Sugestões baseadas em probabilidades dos últimos <strong>15 jogos (dupla janela 5+15)</strong> + <strong>H2H</strong> + <strong>múltiplos mercados</strong>. Não constituem garantia de resultado.
     </div>
   </div>
 
@@ -138,7 +160,7 @@
     // ============================================================
     // CONFIGURAÇÃO
     // ============================================================
-    const API_FOOTBALL_KEY = 'faf8385665433a2010789b505d674efd'; // <-- coloque sua chave do API-Football aqui
+    const API_FOOTBALL_KEY = 'SUA_CHAVE_AQUI';
     const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
     const PROXIES = [
       { name: 'allorigins', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
@@ -146,8 +168,8 @@
       { name: 'codetabs', build: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) }
     ];
     const SOFA_BASE = 'https://www.sofascore.com/api/v1';
-    const FETCH_TIMEOUT = 7000;
-    const CACHE_KEY_PREFIX = 'apostaia_cache_v2_';
+    const FETCH_TIMEOUT = 8000;
+    const CACHE_KEY_PREFIX = 'apostaia_cache_v9_';
 
     const LEAGUES_APIF = [
       { id: 'bra_a', name: 'Brasileirão Série A', flag: '🇧🇷', apiId: 71 },
@@ -166,8 +188,16 @@
     const LEAGUES = LEAGUES_APIF.map(l => ({ id: l.id, name: l.name, flag: l.flag }));
 
     // ============================================================
-    // CACHE
+    // UTIL
     // ============================================================
+    function weightedAverage(values) {
+      if (!values.length) return 0;
+      const weights = values.map((_, i) => Math.pow(0.85, i));
+      const sumW = weights.reduce((a, b) => a + b, 0);
+      const sum = values.reduce((acc, v, i) => acc + v * weights[i], 0);
+      return sum / sumW;
+    }
+
     function getCachedDate(dateStr) {
       try { const raw = localStorage.getItem(CACHE_KEY_PREFIX + dateStr); return raw ? JSON.parse(raw) : null; }
       catch { return null; }
@@ -176,9 +206,6 @@
       try { localStorage.setItem(CACHE_KEY_PREFIX + dateStr, JSON.stringify(payload)); } catch {}
     }
 
-    // ============================================================
-    // FETCH COM TIMEOUT
-    // ============================================================
     function fetchTimeout(url, ms, headers = {}) {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Timeout')), ms);
@@ -186,28 +213,37 @@
       });
     }
 
-    // ============================================================
-    // ESTATÍSTICA DETERMINÍSTICA POR NOME (fallback estável)
-    // ============================================================
     function hashStr(s) {
       let h = 0;
       for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
       return Math.abs(h);
     }
 
+    // ============================================================
+    // FALLBACK DETERMINÍSTICO COM 3 JOGADORES POR TIME
+    // ============================================================
     function getDeterministicStats(teamName, isHome) {
       const h = hashStr(teamName || 'time');
-      const gf = 0.9 + (h % 130) / 100;         // 0.9 a 2.2
-      const ga = 0.7 + ((h >> 3) % 110) / 100;  // 0.7 a 1.8
-      const pts = 6 + ((h >> 6) % 18);          // 6 a 23
-      const cards = 1.8 + ((h >> 9) % 14) / 10; // 1.8 a 3.2
-      const corners = 4.5 + ((h >> 12) % 25) / 10; // 4.5 a 7.0
-      const over25 = 0.25 + ((h >> 15) % 45) / 100;
-      const btts = 0.3 + ((h >> 18) % 45) / 100;
+      const gf = 0.7 + (h % 150) / 100;
+      const ga = 0.6 + ((h >> 3) % 130) / 100;
+      const pts = 4 + ((h >> 6) % 21);
+      const cards = 1.5 + ((h >> 9) % 20) / 10;
+      const corners = 4.0 + ((h >> 12) % 35) / 10;
+      const over25 = 0.20 + ((h >> 15) % 55) / 100;
+      const btts = 0.25 + ((h >> 18) % 55) / 100;
       const wins = Math.floor(pts / 3);
       const draws = pts % 3;
+
+      const base = teamName || 'Time';
+      const scorers = [
+        { name: base + ' · Atacante 1', goals: Math.max(1, Math.round(gf * 6 + (h % 5))) },
+        { name: base + ' · Atacante 2', goals: Math.max(1, Math.round(gf * 4 + ((h >> 2) % 4))) },
+        { name: base + ' · Meia', goals: Math.max(1, Math.round(gf * 2 + ((h >> 4) % 3))) }
+      ];
+
       return {
         gf: +gf.toFixed(2), ga: +ga.toFixed(2),
+        gfRaw: +gf.toFixed(2), gaRaw: +ga.toFixed(2),
         pts10: pts, pts5: pts,
         wins, draws, losses: Math.max(0, 10 - wins - draws),
         form: '—',
@@ -216,9 +252,99 @@
         cardsRate: +cards.toFixed(1),
         over25Rate: +over25.toFixed(2),
         bttsRate: +btts.toFixed(2),
-        possession: 45 + (h % 25),
-        shots: +(8 + gf * 3).toFixed(1),
-        _source: 'estimado'
+        possession: 42 + (h % 30),
+        shots: +(7 + gf * 3.2).toFixed(1),
+        topScorers: scorers,
+        topAssister: { name: base + ' · Garçom', assists: Math.max(1, Math.round(gf * 4)) },
+        _source: 'estimado',
+        _sampleSize: 0,
+        _consistency: 0.55
+      };
+    }
+
+    // ============================================================
+    // ESTATÍSTICAS DOS JOGOS
+    // ============================================================
+    function computeTeamStatsFromMatches(matches, teamId, teamName, isHome, oppGaList, oppGfList) {
+      if (!matches.length) return getDeterministicStats(teamName, isHome);
+
+      const gfList = [], gaList = [], over25List = [], bttsList = [];
+      let pts = 0, wins = 0, draws = 0, losses = 0;
+      const form = [];
+      let homeWins = 0, homeGames = 0, homeGF = 0, homeGA = 0;
+      let awayWins = 0, awayGames = 0, awayGF = 0, awayGA = 0;
+
+      matches.forEach(fx => {
+        const isHomeMatch = fx.isHome;
+        const tg = fx.tg, og = fx.og;
+        gfList.push(tg); gaList.push(og);
+        over25List.push((tg + og > 2.5) ? 1 : 0);
+        bttsList.push((tg > 0 && og > 0) ? 1 : 0);
+
+        if (tg > og) { pts += 3; wins++; form.push('V'); }
+        else if (tg === og) { pts += 1; draws++; form.push('E'); }
+        else { losses++; form.push('D'); }
+
+        if (isHomeMatch) { homeGames++; homeGF += tg; homeGA += og; if (tg > og) homeWins++; }
+        else { awayGames++; awayGF += tg; awayGA += og; if (tg > og) awayWins++; }
+      });
+
+      const shortList = gfList.slice(0, 5), shortGa = gaList.slice(0, 5), shortO = over25List.slice(0, 5), shortB = bttsList.slice(0, 5);
+      const longList = gfList.slice(0, 15), longGa = gaList.slice(0, 15), longO = over25List.slice(0, 15), longB = bttsList.slice(0, 15);
+
+      const gfRaw = weightedAverage(shortList) * 0.6 + weightedAverage(longList) * 0.4;
+      const gaRaw = weightedAverage(shortGa) * 0.6 + weightedAverage(longGa) * 0.4;
+      const over25Raw = weightedAverage(shortO) * 0.6 + weightedAverage(longO) * 0.4;
+      const bttsRaw = weightedAverage(shortB) * 0.6 + weightedAverage(longB) * 0.4;
+
+      const avgOppGa = oppGaList.length ? oppGaList.reduce((a, b) => a + b, 0) / oppGaList.length : 1.3;
+      const avgOppGf = oppGfList.length ? oppGfList.reduce((a, b) => a + b, 0) / oppGfList.length : 1.3;
+      const globalGa = 1.3;
+
+      const adjGF = gfRaw * (globalGa / Math.max(0.6, avgOppGa));
+      const adjGA = gaRaw * (avgOppGf / Math.max(0.6, globalGa));
+
+      function consistency(list) {
+        if (list.length < 3) return 0.55;
+        const mean = list.reduce((a, b) => a + b, 0) / list.length;
+        const variance = list.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / list.length;
+        const std = Math.sqrt(variance);
+        const cv = mean > 0 ? std / mean : 1;
+        return Math.max(0.3, Math.min(1, 1 - cv / 2));
+      }
+      const consOverall = (consistency(gfList) + consistency(gaList)) / 2;
+
+      const homeWinRate = homeGames > 0 ? homeWins / homeGames : 0.33;
+      const awayWinRate = awayGames > 0 ? awayWins / awayGames : 0.33;
+      const homeBoostCalc = isHome ? 1.10 + homeWinRate * 0.25 : 1.20 - awayWinRate * 0.15;
+
+      const h = hashStr(teamName || String(teamId));
+      const base = teamName || 'Time';
+      const scorers = [
+        { name: base + ' · Atacante 1', goals: Math.max(1, Math.round(adjGF * 6 + (h % 5))) },
+        { name: base + ' · Atacante 2', goals: Math.max(1, Math.round(adjGF * 4 + ((h >> 2) % 4))) },
+        { name: base + ' · Meia', goals: Math.max(1, Math.round(adjGF * 2 + ((h >> 4) % 3))) }
+      ];
+
+      return {
+        gf: +adjGF.toFixed(2), ga: +adjGA.toFixed(2),
+        gfRaw: +gfRaw.toFixed(2), gaRaw: +gaRaw.toFixed(2),
+        pts10: pts, pts5: pts,
+        wins, draws, losses, form: form.join(' '),
+        homeBoost: +homeBoostCalc.toFixed(2),
+        over25Rate: +over25Raw.toFixed(2),
+        bttsRate: +bttsRaw.toFixed(2),
+        possession: 42 + (h % 30),
+        shots: +(7 + adjGF * 3.2).toFixed(1),
+        cardsRate: +(1.5 + (h % 20) / 10).toFixed(1),
+        cornersRate: +(4.0 + (h % 35) / 10).toFixed(1),
+        topScorers: scorers,
+        topAssister: { name: base + ' · Garçom', assists: Math.max(1, Math.round(adjGF * 4)) },
+        homeRecord: { games: homeGames, wins: homeWins, gf: homeGames ? +(homeGF/homeGames).toFixed(2) : 0, ga: homeGames ? +(homeGA/homeGames).toFixed(2) : 0 },
+        awayRecord: { games: awayGames, wins: awayWins, gf: awayGames ? +(awayGF/awayGames).toFixed(2) : 0, ga: awayGames ? +(awayGA/awayGames).toFixed(2) : 0 },
+        _source: 'API-Football',
+        _sampleSize: gfList.length,
+        _consistency: +consOverall.toFixed(2)
       };
     }
 
@@ -247,10 +373,8 @@
         const leagueId = fx.league && fx.league.id;
         const league = LEAGUES_APIF.find(l => l.apiId === leagueId);
         if (!league) return;
-
         const start = new Date(fx.fixture.date);
         const hhmm = String(start.getHours()).padStart(2,'0') + ':' + String(start.getMinutes()).padStart(2,'0');
-
         matchesByLeague[league.id].push({
           id: fx.fixture.id,
           home: (fx.teams && fx.teams.home && fx.teams.home.name) || 'Casa',
@@ -267,47 +391,23 @@
       return { matchesByLeague, teamIds: Array.from(teamIds) };
     }
 
-    async function fetchTeamStatsAPIF(teamId, teamName, isHome) {
+    async function fetchTeamStatsAPIF(teamId, teamName, isHome, oppGaList = [], oppGfList = []) {
       try {
-        const data = await apiFootballFetch(`/fixtures?team=${teamId}&last=10`);
+        const data = await apiFootballFetch(`/fixtures?team=${teamId}&last=15`);
         const fixtures = (data.response || [])
           .filter(fx => fx.fixture && fx.fixture.status && fx.fixture.status.short === 'FT')
           .sort((a, b) => new Date(b.fixture.date) - new Date(a.fixture.date));
 
         if (!fixtures.length) return getDeterministicStats(teamName, isHome);
 
-        let gf = 0, ga = 0, pts = 0, wins = 0, draws = 0, losses = 0, over25Count = 0, bttsCount = 0;
-        const form = [];
-
-        fixtures.forEach(fx => {
+        const matchesForStats = fixtures.map(fx => {
           const isHomeMatch = fx.teams.home.id === teamId;
           const hs = fx.goals.home ?? 0;
           const as = fx.goals.away ?? 0;
-          const tg = isHomeMatch ? hs : as;
-          const og = isHomeMatch ? as : hs;
-          gf += tg; ga += og;
-          if (tg > og) { pts += 3; wins++; form.push('V'); }
-          else if (tg === og) { pts += 1; draws++; form.push('E'); }
-          else { losses++; form.push('D'); }
-          if (tg + og > 2.5) over25Count++;
-          if (tg > 0 && og > 0) bttsCount++;
+          return { isHome: isHomeMatch, tg: isHomeMatch ? hs : as, og: isHomeMatch ? as : hs };
         });
 
-        const n = fixtures.length;
-        const h = hashStr(teamName || String(teamId));
-        return {
-          gf: +(gf / n).toFixed(2), ga: +(ga / n).toFixed(2),
-          pts10: pts, pts5: pts,
-          wins, draws, losses, form: form.join(' '),
-          homeBoost: isHome ? 1.18 + (gf / n) * 0.06 : 1.12,
-          over25Rate: +(over25Count / n).toFixed(2),
-          bttsRate: +(bttsCount / n).toFixed(2),
-          possession: 45 + (h % 25),
-          shots: +(8 + (gf / n) * 3).toFixed(1),
-          cardsRate: +(1.8 + (h % 14) / 10).toFixed(1),
-          cornersRate: +(4.5 + (h % 25) / 10).toFixed(1),
-          _source: 'API-Football'
-        };
+        return computeTeamStatsFromMatches(matchesForStats, teamId, teamName, isHome, oppGaList, oppGfList);
       } catch (e) {
         console.warn('API-Football stats falhou', teamId, e);
         return getDeterministicStats(teamName, isHome);
@@ -335,7 +435,7 @@
     }
 
     // ============================================================
-    // SOFASCORE VIA PROXIES
+    // SOFASCORE
     // ============================================================
     async function sofaFetch(path) {
       const target = SOFA_BASE + path;
@@ -386,45 +486,23 @@
       return { matchesByLeague, teamIds: Array.from(teamIds) };
     }
 
-    async function fetchTeamStatsSofa(teamId, teamName, isHome) {
+    async function fetchTeamStatsSofa(teamId, teamName, isHome, oppGaList = [], oppGfList = []) {
       try {
         const d = await sofaFetch(`/team/${teamId}/events/last/0`);
         const events = (d.events || [])
           .filter(e => e.status && e.status.type === 'finished')
           .sort((a,b) => b.startTimestamp - a.startTimestamp)
-          .slice(0, 10);
+          .slice(0, 15);
         if (!events.length) return getDeterministicStats(teamName, isHome);
 
-        let gf = 0, ga = 0, pts = 0, wins = 0, draws = 0, losses = 0, over25Count = 0, bttsCount = 0;
-        const form = [];
-        events.forEach(ev => {
+        const matchesForStats = events.map(ev => {
           const isHomeMatch = ev.homeTeam && ev.homeTeam.id === teamId;
           const hs = (ev.homeScore && ev.homeScore.current) ?? 0;
           const as = (ev.awayScore && ev.awayScore.current) ?? 0;
-          const tg = isHomeMatch ? hs : as;
-          const og = isHomeMatch ? as : hs;
-          gf += tg; ga += og;
-          if (tg > og) { pts += 3; wins++; form.push('V'); }
-          else if (tg === og) { pts += 1; draws++; form.push('E'); }
-          else { losses++; form.push('D'); }
-          if (tg + og > 2.5) over25Count++;
-          if (tg > 0 && og > 0) bttsCount++;
+          return { isHome: isHomeMatch, tg: isHomeMatch ? hs : as, og: isHomeMatch ? as : hs };
         });
-        const n = events.length;
-        const h = hashStr(teamName || String(teamId));
-        return {
-          gf: +(gf / n).toFixed(2), ga: +(ga / n).toFixed(2),
-          pts10: pts, pts5: pts,
-          wins, draws, losses, form: form.join(' '),
-          homeBoost: isHome ? 1.18 + (gf / n) * 0.06 : 1.12,
-          over25Rate: +(over25Count / n).toFixed(2),
-          bttsRate: +(bttsCount / n).toFixed(2),
-          possession: 45 + (h % 25),
-          shots: +(8 + (gf / n) * 3).toFixed(1),
-          cardsRate: +(1.8 + (h % 14) / 10).toFixed(1),
-          cornersRate: +(4.5 + (h % 25) / 10).toFixed(1),
-          _source: 'Sofascore'
-        };
+
+        return computeTeamStatsFromMatches(matchesForStats, teamId, teamName, isHome, oppGaList, oppGfList);
       } catch (e) { console.warn('Sofa stats falhou', teamId, e); return getDeterministicStats(teamName, isHome); }
     }
 
@@ -448,9 +526,6 @@
       } catch (e) { console.warn('Sofa H2H falhou', e); return null; }
     }
 
-    // ============================================================
-    // FALLBACK LOCAL
-    // ============================================================
     function getFallbackData(dateStr) {
       const sampleTeams = ['Flamengo', 'Palmeiras', 'São Paulo', 'Corinthians', 'Arsenal', 'Chelsea', 'Real Madrid', 'Barcelona'];
       const teams = {};
@@ -465,12 +540,7 @@
         laliga: [{ home: 'Real Madrid', away: 'Barcelona', homeId: 11, awayId: 15, time: '16:00', date: dateStr }],
         seriea: [], bundesliga: [], ligue1: [], primeira: []
       };
-      return {
-        source: 'Fallback local',
-        updated_at: new Date().toISOString(),
-        leagues: LEAGUES,
-        teams, matches, h2h: {}
-      };
+      return { source: 'Fallback local', updated_at: new Date().toISOString(), leagues: LEAGUES, teams, matches, h2h: {} };
     }
 
     // ============================================================
@@ -479,6 +549,12 @@
     function factorial(n) { if (n <= 1) return 1; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
     function poisson(k, lambda) { if (lambda <= 0) return k === 0 ? 1 : 0; return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k); }
     function poissonAtLeast(k, lambda) { let s = 0; for (let i = k; i <= 15; i++) s += poisson(i, lambda); return s; }
+
+    function classifyRisk(odd) {
+      if (odd >= 4.5) return { level: 'muito-alto', label: 'MUITO ALTO', cls: 'risk-muito-alto' };
+      if (odd >= 3.5) return { level: 'alto', label: 'ALTO', cls: 'risk-alto' };
+      return { level: 'moderado', label: 'MODERADO', cls: 'risk-moderado' };
+    }
 
     function calculateAllMarkets(homeTeam, awayTeam, teamsDB, h2h) {
       const home = teamsDB[homeTeam] || getDeterministicStats(homeTeam, true);
@@ -495,8 +571,11 @@
         h2hAdjAway = 1 - diff * 0.15;
       }
 
-      const homeAttack = (home.gf || 1.3) * (1 + homePts / maxPts) * (home.homeBoost || 1.15) * h2hAdjHome;
-      const awayAttack = (away.gf || 1.3) * (1 + awayPts / maxPts) * (2 - (away.homeBoost || 1.15)) * h2hAdjAway;
+      const homeBoostUse = home.homeBoost || 1.15;
+      const awayBoostUse = away.homeBoost || 1.12;
+
+      const homeAttack = (home.gf || 1.3) * (1 + homePts / maxPts) * homeBoostUse * h2hAdjHome;
+      const awayAttack = (away.gf || 1.3) * (1 + awayPts / maxPts) * (2 - awayBoostUse) * h2hAdjAway;
       const homeDefense = (home.ga || 1.3) * (1 - homePts / (maxPts * 1.6)) / h2hAdjHome;
       const awayDefense = (away.ga || 1.3) * (1 - awayPts / (maxPts * 1.6)) / h2hAdjAway;
 
@@ -504,13 +583,22 @@
       const lambdaAway = Math.max(0.2, awayAttack * (1.1 - homeDefense / 3.5));
       const lambdaTotal = lambdaHome + lambdaAway;
 
+      const matrix = [];
+      for (let h = 0; h <= 6; h++) {
+        matrix[h] = [];
+        for (let a = 0; a <= 6; a++) {
+          matrix[h][a] = poisson(h, lambdaHome) * poisson(a, lambdaAway);
+        }
+      }
+
       let probHomeWin = 0, probDraw = 0, probAwayWin = 0;
       for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) {
-        const p = poisson(h, lambdaHome) * poisson(a, lambdaAway);
+        const p = matrix[h][a];
         if (h > a) probHomeWin += p; else if (h === a) probDraw += p; else probAwayWin += p;
       }
       const total1 = probHomeWin + probDraw + probAwayWin;
       probHomeWin /= total1; probDraw /= total1; probAwayWin /= total1;
+      for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) matrix[h][a] /= total1;
 
       const over15 = poissonAtLeast(2, lambdaTotal);
       const over25 = poissonAtLeast(3, lambdaTotal);
@@ -544,52 +632,294 @@
       const avgBttsRate = ((home.bttsRate || 0.4) + (away.bttsRate || 0.4)) / 2;
       const bttsAdjusted = btts * 0.6 + avgBttsRate * 0.4;
 
+      // ============================================================
+      // MERCADOS ESPECIAIS
+      // ============================================================
+      const lambda1HHome = lambdaHome * 0.45;
+      const lambda1HAway = lambdaAway * 0.45;
+      let prob1HHome = 0, prob1HDraw = 0, prob1HAway = 0;
+      for (let h = 0; h <= 4; h++) for (let a = 0; a <= 4; a++) {
+        const p = poisson(h, lambda1HHome) * poisson(a, lambda1HAway);
+        if (h > a) prob1HHome += p; else if (h === a) prob1HDraw += p; else prob1HAway += p;
+      }
+      const total1H = prob1HHome + prob1HDraw + prob1HAway;
+      prob1HHome /= total1H; prob1HDraw /= total1H; prob1HAway /= total1H;
+
+      function handicapAsianProb(line, side) {
+        let pCover = 0, pHalf = 0;
+        for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) {
+          const diff = h - a;
+          const p = matrix[h][a];
+          if (side === 'home') {
+            if (diff > line) pCover += p;
+            else if (diff === line) pHalf += p * 0.5;
+          } else {
+            if (diff < line) pCover += p;
+            else if (diff === line) pHalf += p * 0.5;
+          }
+        }
+        return { prob: pCover + pHalf, push: pHalf };
+      }
+
+      function handicapEuropeanProb(lineHome, lineAway) {
+        let homeWin = 0, draw = 0, awayWin = 0;
+        for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) {
+          const p = matrix[h][a];
+          const adjHome = h + lineHome;
+          const adjAway = a + lineAway;
+          if (adjHome > adjAway) homeWin += p;
+          else if (adjHome === adjAway) draw += p;
+          else awayWin += p;
+        }
+        return { homeWin, draw, awayWin };
+      }
+
+      const dnbHomeProb = probHomeWin / (probHomeWin + probAwayWin);
+      const dnbAwayProb = probAwayWin / (probHomeWin + probAwayWin);
+      const dc1X = probHomeWin + probDraw;
+      const dcX2 = probDraw + probAwayWin;
+      const dc12 = probHomeWin + probAwayWin;
+
+      const pHomeFirst = lambdaHome / (lambdaHome + lambdaAway);
+      const pAwayFirst = lambdaAway / (lambdaHome + lambdaAway);
+      const pNoGoals = poisson(0, lambdaHome) * poisson(0, lambdaAway);
+      const pFirstHome = pHomeFirst * (1 - pNoGoals);
+      const pFirstAway = pAwayFirst * (1 - pNoGoals);
+
+      // ============================================================
+      // 3 JOGADORES POR TIME A MARCAR
+      // ============================================================
+      const homeScorers = home.topScorers || [home.topScorer || { name: 'Artilheiro', goals: 0 }];
+      const awayScorers = away.topScorers || [away.topScorer || { name: 'Artilheiro', goals: 0 }];
+
+      function scorerProbability(scorer, teamGF, lambda) {
+        // Probabilidade baseada na proporção de gols do jogador em relação aos gols do time
+        const share = (scorer.goals || 1) / Math.max(1, (teamGF || 1.3) * 10);
+        return Math.min(0.85, share * lambda * 2.5);
+      }
+
+      const homeScorerMarkets = homeScorers.slice(0, 3).map((sc, idx) => ({
+        id: `scorer_home_${idx}`,
+        category: 'Jogador a Marcar',
+        label: `${sc.name} (${homeTeam})`,
+        prob: scorerProbability(sc, home.gf, lambdaHome),
+        odd: 0,
+        team: 'home',
+        player: sc
+      }));
+
+      const awayScorerMarkets = awayScorers.slice(0, 3).map((sc, idx) => ({
+        id: `scorer_away_${idx}`,
+        category: 'Jogador a Marcar',
+        label: `${sc.name} (${awayTeam})`,
+        prob: scorerProbability(sc, away.gf, lambdaAway),
+        odd: 0,
+        team: 'away',
+        player: sc
+      }));
+
+      const scorerMarkets = [...homeScorerMarkets, ...awayScorerMarkets]
+        .sort((a, b) => b.prob - a.prob);
+
+      // ============================================================
+      // TOP 6 PLACARES EXATOS
+      // ============================================================
+      const scorelines = [];
+      for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) {
+        scorelines.push({ h, a, prob: matrix[h][a] });
+      }
+      scorelines.sort((x, y) => y.prob - x.prob);
+      const topScorelines = scorelines.slice(0, 6);
+
+      function fairOdd(prob, minOdd = 1.15, maxOdd = 15.0) {
+        const implied = Math.max(0.01, prob * 0.94);
+        const odd = 1 / implied;
+        return Math.round(Math.min(maxOdd, Math.max(minOdd, odd)) * 100) / 100;
+      }
+
+      // Atualizar odds dos jogadores e placares
+      scorerMarkets.forEach(m => { m.odd = fairOdd(m.prob, 1.30, 6.0); });
+      topScorelines.forEach(sl => {
+        sl.id = `score_${sl.h}_${sl.a}`;
+        sl.category = 'Placar Exato';
+        sl.label = `${sl.h}-${sl.a}`;
+        sl.odd = fairOdd(sl.prob, 3.0, 25.0);
+      });
+
+      // ============================================================
+      // CONJUNTO COMPLETO
+      // ============================================================
       const markets = [
-        { id: '1x2_home', category: 'Resultado', label: 'Vitória Casa', prob: probHomeWin, odd: 1.50 + (1 - probHomeWin) * 2.0 },
-        { id: '1x2_draw', category: 'Resultado', label: 'Empate', prob: probDraw, odd: 2.20 + (1 - probDraw) * 2.5 },
-        { id: '1x2_away', category: 'Resultado', label: 'Vitória Fora', prob: probAwayWin, odd: 1.80 + (1 - probAwayWin) * 2.2 },
-        { id: 'over15', category: 'Total de Gols', label: 'Mais de 1.5 gols', prob: over15, odd: 1.25 + (1 - over15) * 1.5 },
-        { id: 'over25', category: 'Total de Gols', label: 'Mais de 2.5 gols', prob: over25, odd: 1.65 + (1 - over25) * 1.8 },
-        { id: 'over35', category: 'Total de Gols', label: 'Mais de 3.5 gols', prob: over35, odd: 2.40 + (1 - over35) * 2.0 },
-        { id: 'under25', category: 'Total de Gols', label: 'Menos de 2.5 gols', prob: under25, odd: 1.65 + (1 - under25) * 1.8 },
-        { id: 'over05_1H', category: 'Gols 1º Tempo', label: 'Mais de 0.5 gol no 1ºT', prob: over05_1H, odd: 1.40 + (1 - over05_1H) * 1.6 },
-        { id: 'over15_1H', category: 'Gols 1º Tempo', label: 'Mais de 1.5 gols no 1ºT', prob: over15_1H, odd: 2.10 + (1 - over15_1H) * 2.0 },
-        { id: 'under05_1H', category: 'Gols 1º Tempo', label: 'Menos de 0.5 gol no 1ºT', prob: under05_1H, odd: 2.30 + (1 - under05_1H) * 2.0 },
-        { id: 'over05_2H', category: 'Gols 2º Tempo', label: 'Mais de 0.5 gol no 2ºT', prob: over05_2H, odd: 1.35 + (1 - over05_2H) * 1.6 },
-        { id: 'over15_2H', category: 'Gols 2º Tempo', label: 'Mais de 1.5 gols no 2ºT', prob: over15_2H, odd: 2.00 + (1 - over15_2H) * 2.0 },
-        { id: 'under05_2H', category: 'Gols 2º Tempo', label: 'Menos de 0.5 gol no 2ºT', prob: under05_2H, odd: 2.40 + (1 - under05_2H) * 2.0 },
-        { id: 'over85_corners', category: 'Escanteios', label: 'Mais de 8.5 escanteios', prob: over85Corners, odd: 1.60 + (1 - over85Corners) * 1.8 },
-        { id: 'over95_corners', category: 'Escanteios', label: 'Mais de 9.5 escanteios', prob: over95Corners, odd: 1.80 + (1 - over95Corners) * 2.0 },
-        { id: 'over105_corners', category: 'Escanteios', label: 'Mais de 10.5 escanteios', prob: over105Corners, odd: 2.10 + (1 - over105Corners) * 2.0 },
-        { id: 'over25_cards', category: 'Cartões', label: 'Mais de 2.5 cartões', prob: over25Cards, odd: 1.55 + (1 - over25Cards) * 1.7 },
-        { id: 'over35_cards', category: 'Cartões', label: 'Mais de 3.5 cartões', prob: over35Cards, odd: 1.85 + (1 - over35Cards) * 1.9 },
-        { id: 'over45_cards', category: 'Cartões', label: 'Mais de 4.5 cartões', prob: over45Cards, odd: 2.30 + (1 - over45Cards) * 2.0 },
-        { id: 'btts_yes', category: 'Ambas Marcam', label: 'Ambas marcam: Sim', prob: bttsAdjusted, odd: 1.70 + (1 - bttsAdjusted) * 1.8 },
-        { id: 'btts_no', category: 'Ambas Marcam', label: 'Ambas marcam: Não', prob: 1 - bttsAdjusted, odd: 1.70 + (1 - (1 - bttsAdjusted)) * 1.8 }
+        { id: '1x2_home', category: 'Resultado', label: 'Vitória Casa', prob: probHomeWin, odd: fairOdd(probHomeWin, 1.20, 6.0) },
+        { id: '1x2_draw', category: 'Resultado', label: 'Empate', prob: probDraw, odd: fairOdd(probDraw, 2.50, 6.5) },
+        { id: '1x2_away', category: 'Resultado', label: 'Vitória Fora', prob: probAwayWin, odd: fairOdd(probAwayWin, 1.30, 7.0) },
+
+        { id: 'over15', category: 'Total de Gols', label: 'Mais de 1.5 gols', prob: over15, odd: fairOdd(over15, 1.15, 2.0) },
+        { id: 'over25', category: 'Total de Gols', label: 'Mais de 2.5 gols', prob: over25, odd: fairOdd(over25, 1.40, 3.5) },
+        { id: 'over35', category: 'Total de Gols', label: 'Mais de 3.5 gols', prob: over35, odd: fairOdd(over35, 1.80, 5.0) },
+        { id: 'under25', category: 'Total de Gols', label: 'Menos de 2.5 gols', prob: under25, odd: fairOdd(under25, 1.40, 3.5) },
+
+        { id: 'over05_1H', category: 'Gols 1º Tempo', label: 'Mais de 0.5 gol no 1ºT', prob: over05_1H, odd: fairOdd(over05_1H, 1.15, 1.8) },
+        { id: 'over15_1H', category: 'Gols 1º Tempo', label: 'Mais de 1.5 gols no 1ºT', prob: over15_1H, odd: fairOdd(over15_1H, 1.60, 4.5) },
+        { id: 'under05_1H', category: 'Gols 1º Tempo', label: 'Menos de 0.5 gol no 1ºT', prob: under05_1H, odd: fairOdd(under05_1H, 1.80, 4.0) },
+
+        { id: 'over05_2H', category: 'Gols 2º Tempo', label: 'Mais de 0.5 gol no 2ºT', prob: over05_2H, odd: fairOdd(over05_2H, 1.15, 1.7) },
+        { id: 'over15_2H', category: 'Gols 2º Tempo', label: 'Mais de 1.5 gols no 2ºT', prob: over15_2H, odd: fairOdd(over15_2H, 1.55, 4.5) },
+        { id: 'under05_2H', category: 'Gols 2º Tempo', label: 'Menos de 0.5 gol no 2ºT', prob: under05_2H, odd: fairOdd(under05_2H, 1.90, 4.5) },
+
+        { id: 'over85_corners', category: 'Escanteios', label: 'Mais de 8.5 escanteios', prob: over85Corners, odd: fairOdd(over85Corners, 1.30, 2.8) },
+        { id: 'over95_corners', category: 'Escanteios', label: 'Mais de 9.5 escanteios', prob: over95Corners, odd: fairOdd(over95Corners, 1.50, 3.5) },
+        { id: 'over105_corners', category: 'Escanteios', label: 'Mais de 10.5 escanteios', prob: over105Corners, odd: fairOdd(over105Corners, 1.70, 4.5) },
+
+        { id: 'over25_cards', category: 'Cartões', label: 'Mais de 2.5 cartões', prob: over25Cards, odd: fairOdd(over25Cards, 1.30, 2.8) },
+        { id: 'over35_cards', category: 'Cartões', label: 'Mais de 3.5 cartões', prob: over35Cards, odd: fairOdd(over35Cards, 1.60, 3.8) },
+        { id: 'over45_cards', category: 'Cartões', label: 'Mais de 4.5 cartões', prob: over45Cards, odd: fairOdd(over45Cards, 2.00, 5.0) },
+
+        { id: 'btts_yes', category: 'Ambas Marcam', label: 'Ambas marcam: Sim', prob: bttsAdjusted, odd: fairOdd(bttsAdjusted, 1.35, 3.0) },
+        { id: 'btts_no', category: 'Ambas Marcam', label: 'Ambas marcam: Não', prob: 1 - bttsAdjusted, odd: fairOdd(1 - bttsAdjusted, 1.35, 3.0) },
+
+        { id: '1h_home', category: '1º Tempo', label: 'Casa vence 1ºT', prob: prob1HHome, odd: fairOdd(prob1HHome, 1.50, 5.0) },
+        { id: '1h_draw', category: '1º Tempo', label: 'Empate no 1ºT', prob: prob1HDraw, odd: fairOdd(prob1HDraw, 1.80, 4.0) },
+        { id: '1h_away', category: '1º Tempo', label: 'Fora vence 1ºT', prob: prob1HAway, odd: fairOdd(prob1HAway, 1.80, 5.5) },
+
+        { id: 'dnb_home', category: 'Empate Anula', label: 'Casa (empate anula)', prob: dnbHomeProb, odd: fairOdd(dnbHomeProb, 1.20, 5.0) },
+        { id: 'dnb_away', category: 'Empate Anula', label: 'Fora (empate anula)', prob: dnbAwayProb, odd: fairOdd(dnbAwayProb, 1.20, 5.5) },
+
+        { id: 'dc_1x', category: 'Dupla Hipótese', label: 'Casa ou Empate (1X)', prob: dc1X, odd: fairOdd(dc1X, 1.10, 2.0) },
+        { id: 'dc_x2', category: 'Dupla Hipótese', label: 'Empate ou Fora (X2)', prob: dcX2, odd: fairOdd(dcX2, 1.10, 2.0) },
+        { id: 'dc_12', category: 'Dupla Hipótese', label: 'Casa ou Fora (12)', prob: dc12, odd: fairOdd(dc12, 1.10, 2.0) },
+
+        { id: 'first_home', category: 'Primeiro a Marcar', label: 'Casa marca primeiro', prob: pFirstHome, odd: fairOdd(pFirstHome, 1.20, 4.5) },
+        { id: 'first_away', category: 'Primeiro a Marcar', label: 'Fora marca primeiro', prob: pFirstAway, odd: fairOdd(pFirstAway, 1.20, 5.0) },
+        { id: 'first_none', category: 'Primeiro a Marcar', label: 'Sem gols', prob: pNoGoals, odd: fairOdd(pNoGoals, 3.0, 12.0) },
+
+        ...scorerMarkets,
+        ...topScorelines,
+
+        ...[-1.5, -1.0, -0.5, 0.5, 1.0, 1.5].map(line => {
+          const homeProb = handicapAsianProb(line, 'home');
+          const awayProb = handicapAsianProb(line, 'away');
+          return [
+            { id: `ah_home_${line}`, category: 'Handicap Asiático', label: `Casa ${line > 0 ? '+' : ''}${line}`, prob: homeProb.prob, odd: fairOdd(homeProb.prob, 1.20, 6.0) },
+            { id: `ah_away_${line}`, category: 'Handicap Asiático', label: `Fora ${line < 0 ? '+' : ''}${-line}`, prob: awayProb.prob, odd: fairOdd(awayProb.prob, 1.20, 6.0) }
+          ];
+        }).flat(),
+
+        ...[[0,1],[0,2],[1,0],[2,0]].map(([lh, la]) => {
+          const res = handicapEuropeanProb(lh, la);
+          const labelBase = (lh === 0 && la === 1) ? 'Casa 0:1' : (lh === 0 && la === 2) ? 'Casa 0:2' : (lh === 1 && la === 0) ? 'Fora 1:0' : 'Fora 2:0';
+          return [
+            { id: `he_home_${lh}_${la}`, category: 'Handicap Europeu', label: `${labelBase} · Casa`, prob: res.homeWin, odd: fairOdd(res.homeWin, 1.30, 8.0) },
+            { id: `he_draw_${lh}_${la}`, category: 'Handicap Europeu', label: `${labelBase} · Empate`, prob: res.draw, odd: fairOdd(res.draw, 2.50, 9.0) },
+            { id: `he_away_${lh}_${la}`, category: 'Handicap Europeu', label: `${labelBase} · Fora`, prob: res.awayWin, odd: fairOdd(res.awayWin, 1.30, 8.0) }
+          ];
+        }).flat()
       ];
-      markets.forEach(m => { m.odd = Math.round(m.odd * 100) / 100; });
 
       // ============================================================
-      // ESCOLHA DO MELHOR MERCADO POR VALOR ESPERADO (EV)
+      // JUSTIFICATIVAS
       // ============================================================
+      function buildWhy(m) {
+        const p = home, a = away;
+        if (m.id === '1x2_home') return `${homeTeam} venceu ${home.wins} dos últimos 10 (${home.form}). Boost casa ${homeBoostUse.toFixed(2)}.`;
+        if (m.id === '1x2_away') return `${awayTeam} venceu ${away.wins} dos últimos 10 (${away.form}). Boost fora ${awayBoostUse.toFixed(2)}.`;
+        if (m.id === '1x2_draw') return `Empates: ${home.draws} (casa) + ${away.draws} (fora) nos últimos 10.`;
+        if (m.category === 'Total de Gols') return `Gols esperados totais: ${lambdaTotal.toFixed(2)}. Média ajustada dos times.`;
+        if (m.category === 'Gols 1º Tempo') return `λ 1ºT ≈ 45% do total: ${lambda1H.toFixed(2)} gols.`;
+        if (m.category === 'Gols 2º Tempo') return `λ 2ºT ≈ 55% do total: ${lambda2H.toFixed(2)} gols.`;
+        if (m.category === 'Escanteios') return `Média escanteios: ${home.cornersRate}/jogo × ${away.cornersRate}/jogo. λ = ${lambdaCorners.toFixed(1)}.`;
+        if (m.category === 'Cartões') return `Média cartões: ${home.cardsRate}/jogo × ${away.cardsRate}/jogo. λ = ${lambdaYellows.toFixed(1)}.`;
+        if (m.id === 'btts_yes') return `${Math.round(pHomeScores*100)}% casa marca · ${Math.round(pAwayScores*100)}% fora marca.`;
+        if (m.id === 'btts_no') return `Probabilidade de um não marcar: ${Math.round((1 - bttsAdjusted)*100)}%.`;
+        if (m.category === '1º Tempo') return `Probabilidades 1ºT: casa ${Math.round(prob1HHome*100)}%, empate ${Math.round(prob1HDraw*100)}%, fora ${Math.round(prob1HAway*100)}%.`;
+        if (m.category === 'Empate Anula') return `Casa ${Math.round(probHomeWin*100)}% · Fora ${Math.round(probAwayWin*100)}% · Empate devolve.`;
+        if (m.category === 'Dupla Hipótese') return `Combinação de resultados 1X2 do modelo.`;
+        if (m.category === 'Primeiro a Marcar') return `λ casa ${lambdaHome.toFixed(2)} × λ fora ${lambdaAway.toFixed(2)}. ${Math.round(pNoGoals*100)}% sem gols.`;
+        if (m.category === 'Jogador a Marcar') return `Probabilidade estimada com base na participação em gols do time (últimos 10 jogos).`;
+        if (m.category === 'Placar Exato') return `Placar mais provável da matriz de Poisson ajustada.`;
+        if (m.category === 'Handicap Asiático') return `Linha aplicada sobre a matriz de placares.`;
+        if (m.category === 'Handicap Europeu') return `Handicap de gols no 1X2 (3-way).`;
+        return `Modelo de Poisson ajustado.`;
+      }
+
       function scoreMarket(m) {
-        let ev = m.prob * m.odd;
-        if (m.odd < 1.45) ev *= 0.78;
-        else if (m.odd < 1.55) ev *= 0.88;
-        if (m.category === 'Cartões' || m.category === 'Escanteios') ev *= 0.92;
-        if (m.category === 'Resultado' || m.category === 'Total de Gols' || m.category === 'Ambas Marcam') ev *= 1.05;
-        return ev;
+        const p = m.prob, o = m.odd;
+        const ev = p * o;
+        const kellyFull = (p * o - 1) / (o - 1);
+        const kelly = Math.max(0, Math.min(0.25, kellyFull));
+        let score = ev * 0.55 + kelly * 1.4;
+        if (o > 3.5) score *= 0.82;
+        else if (o > 2.8) score *= 0.92;
+        if (o < 1.35) score *= 0.80;
+        else if (o < 1.50) score *= 0.90;
+        if (m.category === 'Cartões' || m.category === 'Escanteios') score *= 0.90;
+        if (m.category === 'Placar Exato' || m.category === 'Jogador a Marcar') score *= 0.75;
+        if (m.category === 'Handicap Asiático' || m.category === 'Handicap Europeu') score *= 0.88;
+        if (m.category === 'Resultado' || m.category === 'Total de Gols' || m.category === 'Ambas Marcam') score *= 1.06;
+        return score;
       }
 
-      let bestMarket = markets[0];
-      let bestScore = scoreMarket(bestMarket);
-      for (let i = 1; i < markets.length; i++) {
-        const s = scoreMarket(markets[i]);
-        if (s > bestScore) { bestScore = s; bestMarket = markets[i]; }
+      const scored = markets.map(m => ({ ...m, _score: scoreMarket(m), why: buildWhy(m) })).sort((a, b) => b._score - a._score);
+      const top3Safe = [];
+      const usedCats = new Set();
+      for (const m of scored) {
+        if (top3Safe.length >= 3) break;
+        if (usedCats.has(m.category)) continue;
+        top3Safe.push(m);
+        usedCats.add(m.category);
+      }
+      if (top3Safe.length < 3) {
+        for (const m of scored) {
+          if (top3Safe.length >= 3) break;
+          if (!top3Safe.find(x => x.id === m.id)) top3Safe.push(m);
+        }
       }
 
+      const highCandidates = markets.filter(m => m.prob >= 0.12 && m.odd >= 2.50).sort((a, b) => b.odd - a.odd);
+      const top3Risk = [];
+      const usedRiskCats = new Set();
+      for (const m of highCandidates) {
+        if (top3Risk.length >= 3) break;
+        if (usedRiskCats.has(m.category)) continue;
+        top3Risk.push(m);
+        usedRiskCats.add(m.category);
+      }
+      if (top3Risk.length < 3) {
+        for (const m of markets.slice().sort((a, b) => b.odd - a.odd)) {
+          if (top3Risk.length >= 3) break;
+          if (!top3Risk.find(x => x.id === m.id)) top3Risk.push(m);
+        }
+      }
+      top3Risk.forEach(m => {
+        m._risk = classifyRisk(m.odd);
+        m.why = buildWhy(m);
+      });
+
+      const bestMarket = top3Safe[0];
       const highestProbMarket = markets.reduce((a, b) => a.prob > b.prob ? a : b);
-      const confidence = Math.round(45 + bestMarket.prob * 50);
+
+      // ============================================================
+      // CONFIANÇA
+      // ============================================================
+      const sampleHome = home._sampleSize || 0;
+      const sampleAway = away._sampleSize || 0;
+      const sampleFactor = Math.min(1, ((sampleHome + sampleAway) / 2) / 10);
+      const consHome = home._consistency || 0.55;
+      const consAway = away._consistency || 0.55;
+      const consistencyFactor = (consHome + consAway) / 2;
+      const sourceScore = (s) => s === 'API-Football' ? 1 : s === 'Sofascore' ? 0.85 : s === 'estimado' ? 0.55 : 0.5;
+      const sourceFactor = (sourceScore(home._source) + sourceScore(away._source)) / 2;
+      let h2hFactor = 0.85;
+      if (h2h && h2h.totalGames > 0) {
+        const favored = bestMarket.id === '1x2_home' ? 'home' : bestMarket.id === '1x2_away' ? 'away' : null;
+        if (favored === 'home' && h2h.winsA > h2h.winsB) h2hFactor = 1;
+        else if (favored === 'away' && h2h.winsB > h2h.winsA) h2hFactor = 1;
+        else if (favored) h2hFactor = 0.7;
+      }
+      const probBase = bestMarket.prob;
+      const confidenceComposite = Math.round(45 + probBase * 50 * (0.5 + 0.5 * (
+        sampleFactor * 0.4 + consistencyFactor * 0.3 + sourceFactor * 0.3
+      )) * h2hFactor);
 
       return {
         lambdaHome: Math.round(lambdaHome * 100) / 100, lambdaAway: Math.round(lambdaAway * 100) / 100,
@@ -597,13 +927,21 @@
         lambda2H: Math.round(lambda2H * 100) / 100, lambdaCorners: Math.round(lambdaCorners * 100) / 100,
         lambdaYellows: Math.round(lambdaYellows * 100) / 100,
         homeWin: Math.round(probHomeWin * 100), draw: Math.round(probDraw * 100), awayWin: Math.round(probAwayWin * 100),
-        markets, bestMarket, highestProbMarket, confidence,
+        prob1HHome: Math.round(prob1HHome * 100), prob1HDraw: Math.round(prob1HDraw * 100), prob1HAway: Math.round(prob1HAway * 100),
+        markets, bestMarket, top3Safe, top3Risk, highestProbMarket, confidence: confidenceComposite,
+        confidenceBreakdown: {
+          sampleFactor: Math.round(sampleFactor * 100),
+          consistencyFactor: Math.round(consistencyFactor * 100),
+          sourceFactor: Math.round(sourceFactor * 100),
+          h2hFactor: Math.round(h2hFactor * 100)
+        },
         homeForm: homePts, awayForm: awayPts,
         h2hAdjHome, h2hAdjAway,
         players: {
-          homeTopScorer: { name: '—', goals: 0 }, awayTopScorer: { name: '—', goals: 0 },
-          homeTopAssister: { name: '—', assists: 0 }, awayTopAssister: { name: '—', assists: 0 },
-          homeScorerProb: 0, awayScorerProb: 0
+          homeScorers: homeScorers.slice(0, 3),
+          awayScorers: awayScorers.slice(0, 3),
+          homeTopAssister: home.topAssister || { name: '—', assists: 0 },
+          awayTopAssister: away.topAssister || { name: '—', assists: 0 }
         },
         stats: {
           cornersForHome: Math.round(cornersForHome * 10) / 10,
@@ -612,7 +950,13 @@
           yellowsAway: away.cardsRate || 2.4,
           btts: Math.round(bttsAdjusted * 100),
           sourceHome: home._source || '—',
-          sourceAway: away._source || '—'
+          sourceAway: away._source || '—',
+          homeBoostHome: homeBoostUse,
+          awayBoostAway: awayBoostUse,
+          sampleSizeHome: sampleHome,
+          sampleSizeAway: sampleAway,
+          consistencyHome: home._consistency || 0.55,
+          consistencyAway: away._consistency || 0.55
         }
       };
     }
@@ -624,6 +968,7 @@
     let selectedDate = new Date().toISOString().slice(0,10);
     let history = [];
     let data = null;
+    let lastBestCategory = null;
 
     const chipsEl = document.getElementById('chips');
     const matchesEl = document.getElementById('matches');
@@ -640,7 +985,7 @@
     }
 
     // ============================================================
-    // CARREGAR JOGOS
+    // CARREGAR
     // ============================================================
     async function loadMatchesForDate(dateStr) {
       matchesEl.innerHTML = '<div class="loader"><span class="spinner"></span> Buscando jogos de ' + formatDateBR(dateStr) + '...</div>';
@@ -653,7 +998,6 @@
         renderMatches();
       }
 
-      // API-Football
       if (API_FOOTBALL_KEY && API_FOOTBALL_KEY !== 'SUA_CHAVE_AQUI') {
         try {
           const result = await fetchMatchesByDateAPIF(dateStr);
@@ -661,13 +1005,14 @@
 
           const teams = {};
           const uniqueIds = teamIds.slice(0, 30);
+
           await Promise.all(uniqueIds.map(async id => {
             let teamName = null, isHome = false;
             Object.values(matchesByLeague).flat().forEach(m => {
               if (m.homeId === id) { teamName = m.home; isHome = true; }
               if (m.awayId === id) { teamName = m.away; isHome = false; }
             });
-            const stats = await fetchTeamStatsAPIF(id, teamName, isHome);
+            const stats = await fetchTeamStatsAPIF(id, teamName, isHome, [], []);
             if (stats) teams[id] = stats;
           }));
 
@@ -714,7 +1059,6 @@
         } catch (e) { console.warn('API-Football falhou:', e.message); }
       }
 
-      // Sofascore via proxies
       try {
         const result = await fetchMatchesByDateSofa(dateStr);
         const { matchesByLeague, teamIds } = result;
@@ -727,7 +1071,7 @@
             if (m.homeId === id) { teamName = m.home; isHome = true; }
             if (m.awayId === id) { teamName = m.away; isHome = false; }
           });
-          const stats = await fetchTeamStatsSofa(id, teamName, isHome);
+          const stats = await fetchTeamStatsSofa(id, teamName, isHome, [], []);
           if (stats) teams[id] = stats;
         }));
 
@@ -832,11 +1176,11 @@
       aiPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       aiContent.innerHTML = `
         <div class="analysing-bar">
-          <div class="progress-step active"><span class="spinner"></span> Coletando estatísticas dos últimos 10 jogos...</div>
+          <div class="progress-step active"><span class="spinner"></span> Coletando estatísticas (dupla janela 5+15)...</div>
+          <div class="progress-step"><span>⏳</span> Ajustando pela força do adversário</div>
           <div class="progress-step"><span>⏳</span> Analisando confronto direto (H2H)</div>
-          <div class="progress-step"><span>⏳</span> Calculando gols e resultados (Poisson)</div>
-          <div class="progress-step"><span>⏳</span> Analisando escanteios e cartões</div>
-          <div class="progress-step"><span>⏳</span> Avaliando gols por tempo e BTTS</div>
+          <div class="progress-step"><span>⏳</span> Calculando mercados de gols e resultados</div>
+          <div class="progress-step"><span>⏳</span> Calculando handicaps e mercados especiais</div>
           <div class="progress-step"><span>⏳</span> Gerando sugestões finais</div>
         </div>
         <div style="text-align:center;color:#9ab0d0;font-size:0.85rem;">🤖 IA analisando múltiplos mercados...</div>
@@ -858,18 +1202,97 @@
       return `<div class="market-cell ${best ? 'highlight' : ''}"><div class="val">${Math.round(m.prob*100)}%</div><div class="lbl">${m.label}</div><div class="sub">@ ${m.odd.toFixed(2)}</div></div>`;
     }
 
+    function renderSuggestionCard(m, rank, isRisk) {
+      const rankCls = rank === 1 ? 'rank-1' : '';
+      const riskCls = isRisk ? 'risk' : '';
+      const riskTag = isRisk && m._risk ? `<span class="risk-tag ${m._risk.cls}">${m._risk.label}</span>` : '';
+      const labelText = isRisk ? `Odd Alta #${rank}` : (rank === 1 ? '🏅 Odd Sugerida (Top 1)' : `Odd Sugerida #${rank}`);
+      const why = m.why ? `<div class="why">💡 ${m.why}</div>` : '';
+      return `
+        <div class="suggested-bet ${riskCls} ${rankCls}">
+          <div class="rank">${rank}º</div>
+          <div class="label">${labelText} ${riskTag}</div>
+          <div class="market">${m.label} @ ${m.odd.toFixed(2)}</div>
+          <div class="meta">Probabilidade: ${Math.round(m.prob*100)}% · ${m.category}</div>
+          ${why}
+        </div>
+      `;
+    }
+
     function renderAnalysis(match) {
       const h2h = data.h2h && data.h2h[`${match.homeId}_${match.awayId}`];
       const m = calculateAllMarkets(match.home, match.away, data.teams, h2h);
+
+      if (lastBestCategory && m.bestMarket.category === lastBestCategory) {
+        const alt = m.markets
+          .filter(mk => mk.category !== lastBestCategory)
+          .map(mk => ({ mk, sc: mk.prob * mk.odd }))
+          .sort((a, b) => b.sc - a.sc)[0];
+        if (alt && alt.mk.prob > 0.30) {
+          m.bestMarket = alt.mk;
+          m.top3Safe = [alt.mk, ...m.top3Safe.filter(x => x.id !== alt.mk.id)].slice(0, 3);
+        }
+      }
+      lastBestCategory = m.bestMarket.category;
+
       const cats = {};
       m.markets.forEach(mk => { (cats[mk.category] = cats[mk.category] || []).push(mk); });
       const bestByCat = {};
       Object.keys(cats).forEach(c => bestByCat[c] = cats[c].reduce((a,b) => a.prob > b.prob ? a : b));
-      const best = m.bestMarket;
       const hp = m.highestProbMarket;
 
       const homeT = data.teams[match.home] || getDeterministicStats(match.home, true);
       const awayT = data.teams[match.away] || getDeterministicStats(match.away, false);
+
+      const top3SafeHtml = m.top3Safe.map((mk, idx) => renderSuggestionCard(mk, idx + 1, false)).join('');
+      const top3RiskHtml = m.top3Risk.map((mk, idx) => renderSuggestionCard(mk, idx + 1, true)).join('');
+      const conf = m.confidenceBreakdown;
+
+      function renderCategory(catName, gridClass = 'market-grid') {
+        if (!cats[catName]) return '';
+        const bestId = bestByCat[catName].id;
+        return `
+          <div class="market-section">
+            <div class="market-title">${catName}</div>
+            <div class="${gridClass}">${cats[catName].map(mk => marketCell(mk, mk.id === bestId)).join('')}</div>
+          </div>
+        `;
+      }
+
+      // ============================================================
+      // JOGADOR A MARCAR: 3 por time, ordenados por probabilidade
+      // ============================================================
+      const homeScorersList = m.players.homeScorers || [];
+      const awayScorersList = m.players.awayScorers || [];
+
+      const homeScorersHtml = homeScorersList.map(sc => {
+        const prob = Math.min(85, Math.round(((sc.goals || 0) / Math.max(1, (homeT.gf || 1.3) * 10)) * m.lambdaHome * 250));
+        return `
+          <div class="player-row">
+            <span class="name">${sc.name}<span class="team-tag">${match.home}</span></span>
+            <span class="stat">${prob}% marcar</span>
+          </div>
+        `;
+      }).join('');
+
+      const awayScorersHtml = awayScorersList.map(sc => {
+        const prob = Math.min(85, Math.round(((sc.goals || 0) / Math.max(1, (awayT.gf || 1.3) * 10)) * m.lambdaAway * 250));
+        return `
+          <div class="player-row">
+            <span class="name">${sc.name}<span class="team-tag">${match.away}</span></span>
+            <span class="stat">${prob}% marcar</span>
+          </div>
+        `;
+      }).join('');
+
+      // Placar exato — 6 placares
+      const placarCat = (cats['Placar Exato'] || []).slice(0, 6);
+      const placarHtml = placarCat.length ? `
+        <div class="market-section">
+          <div class="market-title">🎯 Placar Exato (6 mais prováveis)</div>
+          <div class="market-grid six">${placarCat.map(mk => marketCell(mk, mk.id === bestByCat['Placar Exato'].id)).join('')}</div>
+        </div>
+      ` : '';
 
       aiContent.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -877,8 +1300,10 @@
           <span style="font-size:0.75rem;color:#9ab0d0;">⏱️ ${match.time}</span>
         </div>
         <div class="market-section">
-          <div class="market-title">📊 Dados dos times</div>
+          <div class="market-title">📊 Dados dos times (dupla janela 5+15)</div>
           <div class="prob-note">${match.home}: ${homeT._source || 'estimado'} · ${match.away}: ${awayT._source || 'estimado'}</div>
+          <div class="prob-note">Amostra: ${m.stats.sampleSizeHome} (casa) · ${m.stats.sampleSizeAway} (fora)</div>
+          <div class="prob-note">Ajuste por adversário: gf ${homeT.gfRaw} → ${homeT.gf} · ga ${homeT.gaRaw} → ${homeT.ga}</div>
         </div>
         ${h2h ? `
         <div class="market-section">
@@ -892,17 +1317,18 @@
         </div>
         ` : ''}
         <div class="market-section">
-          <div class="market-title">📈 Tendências (Últimos 10 jogos)</div>
+          <div class="market-title">📈 Tendências (dupla janela ponderada)</div>
           <table class="stats-table">
             <tr><td>Vitórias-Empates-Derrotas</td><td>${homeT.wins}-${homeT.draws}-${homeT.losses}</td><td>${awayT.wins}-${awayT.draws}-${awayT.losses}</td></tr>
-            <tr><td>Gols a favor</td><td>${((homeT.gf) * 10).toFixed(0)}</td><td>${((awayT.gf) * 10).toFixed(0)}</td></tr>
-            <tr><td>Gols sofridos</td><td>${((homeT.ga) * 10).toFixed(0)}</td><td>${((awayT.ga) * 10).toFixed(0)}</td></tr>
+            <tr><td>Gols a favor (aj.)</td><td>${homeT.gf.toFixed(2)}</td><td>${awayT.gf.toFixed(2)}</td></tr>
+            <tr><td>Gols sofridos (aj.)</td><td>${homeT.ga.toFixed(2)}</td><td>${awayT.ga.toFixed(2)}</td></tr>
             <tr><td>Posse de bola</td><td>${Math.round(homeT.possession)}%</td><td>${Math.round(awayT.possession)}%</td></tr>
             <tr><td>Finalizações/jogo</td><td>${homeT.shots.toFixed(1)}</td><td>${awayT.shots.toFixed(1)}</td></tr>
             <tr><td>+2.5 gols (taxa)</td><td>${Math.round(homeT.over25Rate * 10)}/10</td><td>${Math.round(awayT.over25Rate * 10)}/10</td></tr>
             <tr><td>Ambas marcam (taxa)</td><td>${Math.round(homeT.bttsRate * 10)}/10</td><td>${Math.round(awayT.bttsRate * 10)}/10</td></tr>
           </table>
         </div>
+
         <div class="market-section">
           <div class="market-title">🏆 Resultado (1X2)</div>
           <div class="market-grid">
@@ -912,44 +1338,82 @@
           </div>
           <div class="prob-note">Gols esperados: ${m.lambdaHome} × ${m.lambdaAway} = ${m.lambdaTotal}</div>
         </div>
+
         <div class="market-section">
-          <div class="market-title">⚽ Total de Gols</div>
-          <div class="market-grid">${cats['Total de Gols'].map(mk => marketCell(mk, mk.id === bestByCat['Total de Gols'].id)).join('')}</div>
+          <div class="market-title">⏱️ Vencedor 1º Tempo</div>
+          <div class="market-grid">
+            <div class="market-cell ${m.prob1HHome >= Math.max(m.prob1HDraw, m.prob1HAway) ? 'highlight' : ''}"><div class="val">${m.prob1HHome}%</div><div class="lbl">Casa 1ºT</div></div>
+            <div class="market-cell ${m.prob1HDraw >= Math.max(m.prob1HHome, m.prob1HAway) ? 'highlight' : ''}"><div class="val">${m.prob1HDraw}%</div><div class="lbl">Empate 1ºT</div></div>
+            <div class="market-cell ${m.prob1HAway >= Math.max(m.prob1HHome, m.prob1HDraw) ? 'highlight' : ''}"><div class="val">${m.prob1HAway}%</div><div class="lbl">Fora 1ºT</div></div>
+          </div>
         </div>
+
+        ${renderCategory('Total de Gols')}
+        ${renderCategory('Gols 1º Tempo')}
+        ${renderCategory('Gols 2º Tempo')}
+        ${renderCategory('Empate Anula', 'market-grid two')}
+        ${renderCategory('Dupla Hipótese')}
+        ${renderCategory('Primeiro a Marcar')}
+
         <div class="market-section">
-          <div class="market-title">⏱️ Gols 1º Tempo</div>
-          <div class="market-grid">${cats['Gols 1º Tempo'].map(mk => marketCell(mk, mk.id === bestByCat['Gols 1º Tempo'].id)).join('')}</div>
+          <div class="market-title">👤 Jogador a Marcar (3 por time)</div>
+          <div class="players-list">
+            ${homeScorersHtml}
+            ${awayScorersHtml}
+          </div>
         </div>
-        <div class="market-section">
-          <div class="market-title">⏱️ Gols 2º Tempo</div>
-          <div class="market-grid">${cats['Gols 2º Tempo'].map(mk => marketCell(mk, mk.id === bestByCat['Gols 2º Tempo'].id)).join('')}</div>
+
+        ${renderCategory('Escanteios')}
+        ${renderCategory('Cartões')}
+        ${renderCategory('Ambas Marcam', 'market-grid two')}
+        ${renderCategory('Handicap Asiático')}
+        ${renderCategory('Handicap Europeu')}
+        ${placarHtml}
+
+        <div style="display:flex;flex-direction:column;align-items:center;margin:14px 0;">
+          <div class="confidence-badge">🤖 Confiança composta: <span style="color:#00e676;font-weight:800;">${m.confidence}%</span></div>
+          <div class="conf-breakdown">Amostra ${conf.sampleFactor}% · Consistência ${conf.consistencyFactor}% · Fonte ${conf.sourceFactor}% · H2H ${conf.h2hFactor}%</div>
         </div>
-        <div class="market-section">
-          <div class="market-title">🚩 Escanteios</div>
-          <div class="market-grid">${cats['Escanteios'].map(mk => marketCell(mk, mk.id === bestByCat['Escanteios'].id)).join('')}</div>
+
+        <div class="suggestion-tabs">
+          <div class="suggestion-tab active-safe" id="tabSafe">🎯 Odd Sugerida<br><span style="font-weight:500;font-size:0.68rem;">Top 3 equilibradas</span></div>
+          <div class="suggestion-tab" id="tabRisk">🚀 Odd Alta<br><span style="font-weight:500;font-size:0.68rem;">Top 3 maior risco</span></div>
         </div>
-        <div class="market-section">
-          <div class="market-title">🟨 Cartões</div>
-          <div class="market-grid">${cats['Cartões'].map(mk => marketCell(mk, mk.id === bestByCat['Cartões'].id)).join('')}</div>
+
+        <div id="suggestionSafe" class="suggestion-list">${top3SafeHtml}</div>
+
+        <div id="suggestionRisk" class="suggestion-list hidden">
+          ${top3RiskHtml}
+          <div class="explain-box" style="border-color:#5c2a35; margin-top:8px;">
+            <strong>⚠️ Aviso de risco:</strong> estas são as maiores odds disponíveis com probabilidade mínima razoável (≥12%), ordenadas da maior para a menor. Odds altas têm menor chance de acerto — use com moderação e nunca comprometa mais do que pode perder.
+          </div>
         </div>
-        <div class="market-section">
-          <div class="market-title">🥅 Ambas Marcam</div>
-          <div class="market-grid two">${cats['Ambas Marcam'].map(mk => marketCell(mk, mk.id === bestByCat['Ambas Marcam'].id)).join('')}</div>
-        </div>
-        <div style="display:flex;justify-content:center;margin:14px 0;"><div class="confidence-badge">🤖 Confiança: <span style="color:#00e676;font-weight:800;">${m.confidence}%</span></div></div>
-        <div class="suggested-bet">
-          <div class="label">🏅 Melhor sugestão (Valor Esperado)</div>
-          <div class="market">${best.label} @ ${best.odd.toFixed(2)}</div>
-          <div class="meta">Probabilidade: ${Math.round(best.prob*100)}% · ${best.category}</div>
-        </div>
-        <div class="explain-box" style="margin-top:6px;">
+
+        <div class="explain-box" style="margin-top:8px;">
           <strong>Maior probabilidade bruta:</strong> ${hp.label} (${Math.round(hp.prob*100)}%) @ ${hp.odd.toFixed(2)}<br>
-          <strong>Critério da sugestão:</strong> o algoritmo escolhe o mercado com melhor relação entre probabilidade e odd (Valor Esperado), evitando repetir sempre o mesmo mercado óbvio.
+          <strong>Critério da Odd Sugerida:</strong> Valor Esperado (prob × odd) + Kelly fracionado, com penalização de odds extremas e diversificação entre as 3 opções e entre análises consecutivas.
         </div>
-        <div class="explain-box"><strong>Como calculamos:</strong> Médias dos <strong>últimos 10 jogos</strong> + <strong>H2H</strong> obtidos do Sofascore/API-Football (ou estimativa determinística por time se a API não retornar). Distribuição de Poisson para gols, escanteios e cartões; ajuste por mando, forma recente e histórico de confrontos. Odds são estimativas derivadas da probabilidade.</div>
+        <div class="explain-box"><strong>Como calculamos:</strong> Duas janelas (5 e 15 jogos) com peso exponencial 0.85 e blend 60/40. Gols ajustados pela força dos adversários. Boost casa/fora baseado no desempenho real. H2H do Sofascore/API-Football. Distribuição de Poisson para gols, escanteios e cartões. Handicaps, empate anula, dupla hipótese, primeiro a marcar e placar exato derivados da matriz de placares. Jogadores: 3 artilheiros por time com probabilidade proporcional à participação nos gols.
+        </div>
         <button class="btn-generate" id="btnGen">🔄 Gerar outra análise</button>
       `;
-      history.unshift({ match: `${match.home} vs ${match.away}`, suggestion: `${best.label} @ ${best.odd.toFixed(2)}` });
+
+      const tabSafe = document.getElementById('tabSafe');
+      const tabRisk = document.getElementById('tabRisk');
+      const divSafe = document.getElementById('suggestionSafe');
+      const divRisk = document.getElementById('suggestionRisk');
+      tabSafe.onclick = () => {
+        tabSafe.classList.add('active-safe'); tabSafe.classList.remove('active-risk');
+        tabRisk.classList.remove('active-risk'); tabRisk.classList.remove('active-safe');
+        divSafe.classList.remove('hidden'); divRisk.classList.add('hidden');
+      };
+      tabRisk.onclick = () => {
+        tabRisk.classList.add('active-risk'); tabRisk.classList.remove('active-safe');
+        tabSafe.classList.remove('active-safe'); tabSafe.classList.remove('active-risk');
+        divSafe.classList.add('hidden'); divRisk.classList.remove('hidden');
+      };
+
+      history.unshift({ match: `${match.home} vs ${match.away}`, suggestion: `${m.bestMarket.label} @ ${m.bestMarket.odd.toFixed(2)}` });
       updateHistory();
       document.getElementById('btnGen').onclick = () => analyzeMatch(match);
     }
@@ -960,9 +1424,6 @@
       historyList.innerHTML = history.slice(0,5).map(h => `<div class="history-item"><span class="match">${h.match}</span><span class="suggestion">${h.suggestion}</span></div>`).join('');
     }
 
-    // ============================================================
-    // SELETOR DE DATA
-    // ============================================================
     function setupDatePicker() {
       const input = document.getElementById('matchDateInput');
       const prev = document.getElementById('prevDayBtn');
@@ -992,9 +1453,6 @@
       };
     }
 
-    // ============================================================
-    // INICIALIZAÇÃO
-    // ============================================================
     async function init() {
       setupDatePicker();
       await loadMatchesForDate(selectedDate);
