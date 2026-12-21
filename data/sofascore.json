@@ -1,14 +1,81 @@
-"leagues": [
-  { "id": "bra_a", "name": "Brasileirão Série A", "flag": "🇧🇷" },
-  { "id": "bra_b", "name": "Brasileirão Série B", "flag": "🇧🇷" },
-  { "id": "copa_br", "name": "Copa do Brasil", "flag": "🇧🇷" },
-  { "id": "libertadores", "name": "Copa Libertadores", "flag": "🌎" },
-  { "id": "champions", "name": "UEFA Champions League", "flag": "🇪🇺" },
-  { "id": "europa", "name": "UEFA Europa League", "flag": "🇪🇺" },
-  { "id": "premier", "name": "Premier League", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
-  { "id": "laliga", "name": "La Liga", "flag": "🇪🇸" },
-  { "id": "seriea", "name": "Serie A (Itália)", "flag": "🇮🇹" },
-  { "id": "bundesliga", "name": "Bundesliga", "flag": "🇩🇪" },
-  { "id": "ligue1", "name": "Ligue 1", "flag": "🇫🇷" },
-  { "id": "primeira", "name": "Primeira Liga", "flag": "🇵🇹" }
-]
+{
+  "source": "Sofascore",
+  "updated_at": "2026-12-21T06:52:22.663020+00:00",
+  "leagues": [
+    {
+      "id": "bra_a",
+      "name": "Brasileirão Série A",
+      "flag": "🇧🇷"
+    },
+    {
+      "id": "premier",
+      "name": "Premier League",
+      "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿"
+    },
+    {
+      "id": "laliga",
+      "name": "La Liga",
+      "flag": "🇪🇸"
+    },
+    {
+      "id": "seriea",
+      "name": "Serie A (Itália)",
+      "flag": "🇮🇹"
+    },
+    {
+      "id": "bundesliga",
+      "name": "Bundesliga",
+      "flag": "🇩🇪"
+    },
+    {
+      "id": "ligue1",
+      "name": "Ligue 1",
+      "flag": "🇫🇷"
+    },
+    {
+      "id": "primeira",
+      "name": "Primeira Liga",
+      "flag": "🇵🇹"
+    },
+    {
+      "id": "champions",
+      "name": "UEFA Champions League",
+      "flag": "🇪🇺"
+    },
+    {
+      "id": "europa",
+      "name": "UEFA Europa League",
+      "flag": "🇪🇺"
+    },
+    {
+      "id": "libertadores",
+      "name": "Copa Libertadores",
+      "flag": "🌎"
+    },
+    {
+      "id": "copa_br",
+      "name": "Copa do Brasil",
+      "flag": "🇧🇷"
+    },
+    {
+      "id": "bra_b",
+      "name": "Brasileirão Série B",
+      "flag": "🇧🇷"
+    }
+  ],
+  "teams": {},
+  "matches": {
+    "bra_a": [],
+    "premier": [],
+    "laliga": [],
+    "seriea": [],
+    "bundesliga": [],
+    "ligue1": [],
+    "primeira": [],
+    "champions": [],
+    "europa": [],
+    "libertadores": [],
+    "copa_br": [],
+    "bra_b": []
+  }
+}
